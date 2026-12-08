@@ -7,7 +7,7 @@
       Com SHOW_EDIT_HINTS = true eles aparecem destacados em azul no site.
       Substitua pelo seu texto (apague as chaves junto).
       Com SHOW_EDIT_HINTS = false, os marcadores que sobrarem somem do site.
-   3. Dentro dos textos pode usar <em>destaque</em> (vira a fonte serifada), <strong>negrito</strong> e <br>.
+   3. Dentro dos textos pode usar <em>destaque</em>, <strong>negrito</strong> e <br>.
    4. No texto de apresentação (intro.text) dá para usar formas pequenas no meio
       das palavras: [[bola]], [[quadrado]], [[rabisco]] e [[estrela]].
    5. Imagens: coloque em assets/img/ e escreva o caminho no campo "image"
@@ -225,17 +225,18 @@ window.STRINGS = {
     },
     cursor: {
       view: 'ver projeto', open: 'abrir ↗', copy: 'copiar', drag: 'arrastar', play: 'brincar', enter: 'abrir',
-      back: 'voltar', top: 'sobe!', send: 'enviar', tear: 'rasgar', next: 'próximo', paint: 'pintar', shape: 'mudar forma'
+      back: 'voltar', top: 'sobe!', send: 'enviar', tear: 'rasgar', next: 'próximo', paint: 'pintar', poke: 'cutucar'
     },
 
     hero: {
-      title: 'Design que dá vontade de <em>tocar.</em>',
-      sub: 'Designer multidisciplinar e artista visual. Produto digital, identidade, direção de arte e uns experimentos no meio.',
-      hint: 'passe o cursor · clique para mudar a forma'
+      l1: 'Entre o pixel',
+      l2: 'e o <em>pincel.</em>',
+      role: 'Designer multidisciplinar<br>&amp; artista visual',
+      hint: '( arraste a bolha )',
+      scroll: 'role para baixo'
     },
 
     intro: {
-      kicker: 'Oi, prazer',
       text: 'Oi, eu sou a Éria [[bola]] designer multidisciplinar e artista visual. Na prática, isso quer dizer que passo os dias entre interfaces, cores [[quadrado]], papéis e telas, e não consigo deixar uma coisa muito longe da outra. Gosto de produto digital com <em>textura</em> e de arte com um pouquinho de <em>sistema</em> [[rabisco]] {{✎ troque por uma frase sua, do seu jeito}}'
     },
 
@@ -332,8 +333,9 @@ window.STRINGS = {
 
     footer: {
       kicker: 'Tem uma ideia?',
-      title: 'Vamos <em>conversar?</em>',
+      title: 'Vamos conversar.',
       rights: '© 2026 Éria Alencar',
+      colophon: 'Bricolage Grotesque &amp; Geist',
       top: 'Voltar ao topo'
     }
   },
@@ -346,17 +348,18 @@ window.STRINGS = {
     },
     cursor: {
       view: 'view project', open: 'open ↗', copy: 'copy', drag: 'drag', play: 'play', enter: 'open',
-      back: 'back', top: 'up!', send: 'send', tear: 'tear', next: 'next', paint: 'paint', shape: 'change shape'
+      back: 'back', top: 'up!', send: 'send', tear: 'tear', next: 'next', paint: 'paint', poke: 'poke'
     },
 
     hero: {
-      title: 'Design you want to <em>touch.</em>',
-      sub: 'Multidisciplinary designer and visual artist. Digital product, identity, art direction and a few experiments in between.',
-      hint: 'hover · click to change the shape'
+      l1: 'Somewhere between',
+      l2: 'pixels &amp; <em>paint.</em>',
+      role: 'Multidisciplinary designer<br>&amp; visual artist',
+      hint: '( drag the blob )',
+      scroll: 'scroll down'
     },
 
     intro: {
-      kicker: 'Hi, nice to meet you',
       text: 'Hi, I\'m Éria [[bola]] a multidisciplinary designer and visual artist. In practice, that means my days go between interfaces, colours [[quadrado]], paper and screens, and I can\'t keep one too far from the other. I like digital products with <em>texture</em> and art with a little bit of <em>system</em> [[rabisco]] {{✎ swap for a sentence of your own}}'
     },
 
@@ -453,8 +456,9 @@ window.STRINGS = {
 
     footer: {
       kicker: 'Got an idea?',
-      title: 'Let\'s <em>talk?</em>',
+      title: 'Let\'s talk.',
       rights: '© 2026 Éria Alencar',
+      colophon: 'Bricolage Grotesque &amp; Geist',
       top: 'Back to top'
     }
   }

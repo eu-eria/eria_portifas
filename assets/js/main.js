@@ -192,7 +192,6 @@
     current = { key: p.key, slug: p.slug, sig };
     updateNav(p.key);
     updateTitle();
-    $('#ft').classList.toggle('ft--compact', ['experimentos', 'exp', 'sobre', 'contato'].includes(p.key));
     if (p.key === 'experimentos') mountField();
     const keep = ['inicio', 'trabalhos', 'experimentos'].includes(p.key);
     window.scrollTo(0, keep ? (scrollMemory[sig] || 0) : 0);
@@ -202,7 +201,7 @@
       const h = $(`#${VIEWS[p.key]} h1`);
       if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
-    requestAnimationFrame(() => { afterRender(); if (p.key === 'inicio') Dots.size(); wake(); });
+    requestAnimationFrame(() => { afterRender(); if (p.key === 'inicio') Blob.size(); wake(); });
   }
 
   function go(hash, opts = {}) {
@@ -241,7 +240,6 @@
   function showHeader() { hd.classList.remove('is-hidden'); lastY = window.scrollY; }
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
-    hd.classList.toggle('is-scrolled', y > 20);
     if (document.body.classList.contains('menu-open')) return;
     if (y > 160 && y > lastY + 6) hd.classList.add('is-hidden');
     else if (y < lastY - 6 || y < 160) hd.classList.remove('is-hidden');
@@ -266,49 +264,91 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
-  /* 3. CURSOR — mira fina com coordenadas; vira etiqueta sobre links -------- */
+  /* 3. CURSOR — ponto + rastro de tinta que some + etiqueta ----------------- */
   const Cursor = (() => {
-    const dot = $('#cursor'), tag = $('#cursor-tag');
-    let override = null, hoverLabel = '', overEl = null, mx = 0, my = 0;
-    const api = { set: lbl => { if (!finePointer) return; override = lbl; paint(); }, reset() {} };
+    const dot = $('#cursor'), tag = $('#cursor-tag'), trail = $('#trail');
+    let override = null, hoverLabel = '', overEl = null;
+    const api = { set: lbl => { if (!finePointer) return; override = lbl; paintLabel(); } };
     if (!finePointer) return api;
     document.documentElement.classList.add('has-cursor');
-    dot.appendChild(el('span', 'cursor__x'));
-    dot.classList.add('is-off'); tag.classList.add('is-off'); // só aparece depois do primeiro movimento
-    const text = el('span');
-    tag.appendChild(text);
-    const xy = () => `x ${String(Math.round(mx)).padStart(4, '0')} · y ${String(Math.round(my)).padStart(4, '0')}`;
-    function paint() {
+    const tagText = el('span');
+    tag.appendChild(tagText);
+    const ctx = trail.getContext('2d');
+    let W = 0, H = 0, D = 1;
+    const pts = [];
+    const LIFE = 0.55;
+    let mx = -100, my = -100;
+
+    function sizeTrail() {
+      D = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth; H = window.innerHeight;
+      trail.width = W * D; trail.height = H * D;
+    }
+    sizeTrail();
+    window.addEventListener('resize', sizeTrail);
+
+    function paintLabel() {
       const lbl = override != null ? override : hoverLabel;
+      tagText.textContent = lbl || '';
       tag.classList.toggle('has-label', !!lbl);
-      text.textContent = lbl || xy();
       dot.classList.toggle('is-hover', !!overEl || override != null);
     }
+
     window.addEventListener('pointermove', e => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
       mx = e.clientX; my = e.clientY;
-      if (dot.classList.contains('is-off')) { dot.classList.remove('is-off'); tag.classList.remove('is-off'); }
       const tf = `translate3d(${mx}px, ${my}px, 0)`;
       dot.style.transform = tf; tag.style.transform = tf;
-      if (!tag.classList.contains('has-label')) text.textContent = xy();
+      if (!reduceMotion) {
+        const last = pts[pts.length - 1];
+        if (!last || Math.hypot(last.x - mx, last.y - my) > 3) pts.push({ x: mx, y: my, t: performance.now() / 1000 });
+        if (pts.length > 80) pts.shift();
+        wake();
+      }
     }, { passive: true });
+
     const HOVERABLE = '[data-cursor], a, button, [role="button"], label, input[type="range"], select';
     document.addEventListener('pointerover', e => {
       const t = e.target;
-      const isText = !!t.closest('input:not([type="range"]):not([type="color"]), textarea');
-      dot.classList.toggle('is-text', isText); tag.classList.toggle('is-off', isText);
+      dot.classList.toggle('is-text', !!t.closest('input:not([type="range"]):not([type="color"]), textarea'));
       const h = t.closest(HOVERABLE);
       if (h === overEl) return;
       overEl = h;
       const key = h && h.dataset.cursor;
       hoverLabel = key ? (key.charAt(0) === '@' ? plain(key.slice(1)) : key) : '';
-      paint();
+      paintLabel();
     });
-    document.addEventListener('mouseout', e => { if (!e.relatedTarget) { dot.classList.add('is-off'); tag.classList.add('is-off'); } });
-    document.addEventListener('mouseover', () => { dot.classList.remove('is-off'); tag.classList.remove('is-off'); });
+    document.addEventListener('mouseout', e => { if (!e.relatedTarget) { dot.classList.add('is-off'); mx = -100; } });
+    document.addEventListener('mouseover', () => dot.classList.remove('is-off'));
     window.addEventListener('pointerdown', () => dot.classList.add('is-down'));
     window.addEventListener('pointerup', () => dot.classList.remove('is-down'));
-    api.reset = () => { overEl = null; hoverLabel = ''; paint(); };
+    // Ao trocar de tela, o elemento sob o cursor muda sem evento: limpa a etiqueta
+    api.reset = () => { overEl = null; hoverLabel = ''; paintLabel(); };
+
+    tasks.add(t => {
+      const now = performance.now() / 1000;
+      while (pts.length && now - pts[0].t > LIFE) pts.shift();
+      ctx.setTransform(D, 0, 0, D, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      if (pts.length < 2) return pts.length > 0;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const hue = 205 + Math.sin(t * 0.35) * 45;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const life = 1 - (now - b.t) / LIFE;
+        if (life <= 0) continue;
+        ctx.strokeStyle = `hsla(${hue + i * 1.5}, 85%, 80%, ${life * 0.85})`;
+        ctx.lineWidth = 1 + 9 * life * life;
+        ctx.beginPath();
+        if (i > 1) {
+          const p0 = pts[i - 2];
+          ctx.moveTo((p0.x + a.x) / 2, (p0.y + a.y) / 2);
+          ctx.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        } else { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+        ctx.stroke();
+      }
+      return true;
+    });
     return api;
   })();
 
@@ -367,134 +407,165 @@
     return { kick: () => { if (!queued) { queued = true; requestAnimationFrame(run); } } };
   })();
 
-  /* 5. RETÍCULA DO HERO — pontos que formam figuras, fogem do cursor e
-        mudam de forma a cada clique (e sozinhos, a cada poucos segundos) --- */
-  const Dots = (() => {
-    const stage = $('#dots-stage'), cv = $('#dots'), ctx = cv.getContext('2d');
-    const off = document.createElement('canvas'), octx = off.getContext('2d', { willReadFrequently: true });
-    let f = { w: 0, h: 0, d: 1 }, gap = 12, dots = [], shape = 0, nextSwap = 5, px = -9999, py = -9999, inside = false, ready = false;
+  /* 5. BOLHA DO HERO — corpo macio que dá para arrastar e arremessar -------- */
+  const Blob = (() => {
+    const hero = $('#hero'), cv = $('#blob'), ctx = cv.getContext('2d');
+    const N = 30;
+    const r = new Float32Array(N), rv = new Float32Array(N);
+    const COS = new Float32Array(N), SIN = new Float32Array(N);
+    for (let i = 0; i < N; i++) { COS[i] = Math.cos((i / N) * Math.PI * 2); SIN[i] = Math.sin((i / N) * Math.PI * 2); }
+    let W = 0, H = 0, D = 1, R = 120, cx = 0, cy = 0, vx = 0, vy = 0, pvx = 0, pvy = 0;
+    let homeX = 0, homeY = 0, ready = false, drag = false, ox = 0, oy = 0;
+    let px = -9999, py = -9999, downT = 0, downX = 0, downY = 0, wob = 0, nextBlink = 2, surprised = 0;
 
-    // Cada figura é desenhada em branco num canvas pequeno; o brilho vira o tamanho do ponto
-    const SHAPES = [
-      (c, w, h) => { // esfera com luz
-        const g = c.createRadialGradient(w * 0.36, h * 0.34, w * 0.02, w * 0.5, h * 0.5, w * 0.47);
-        g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#9a9a9a'); g.addColorStop(1, '#151515');
-        c.fillStyle = g; c.beginPath(); c.arc(w / 2, h / 2, w * 0.46, 0, Math.PI * 2); c.fill();
-      },
-      (c, w, h) => { // a letra é
-        c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-        c.font = `800 ${Math.round(h * 0.98)}px Bricolage, sans-serif`;
-        c.fillText('é', w / 2, h * 0.84);
-      },
-      (c, w, h) => { // estrela de quatro pontas com degradê
-        const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#fff'); g.addColorStop(1, '#555');
-        c.fillStyle = g; c.beginPath();
-        const cx = w / 2, cy = h / 2, R = w * 0.48, r = w * 0.1;
-        for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r : R; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
-        c.closePath(); c.fill();
-      },
-      (c, w, h) => { // pincelada em onda
-        c.strokeStyle = '#fff'; c.lineCap = 'round';
-        for (let k = 0; k < 3; k++) {
-          c.globalAlpha = 1 - k * 0.3; c.lineWidth = h * (0.16 - k * 0.035);
-          c.beginPath();
-          for (let x = 0.08; x <= 0.92; x += 0.01) { const y = 0.5 + Math.sin(x * 7 + k * 0.6) * 0.2 + (k - 1) * 0.08; if (x === 0.08) c.moveTo(x * w, y * h); else c.lineTo(x * w, y * h); }
-          c.stroke();
-        }
-        c.globalAlpha = 1;
-      },
-      (c, w, h) => { // coração (pela tinta e pelo pixel)
-        c.fillStyle = '#fff'; c.beginPath();
-        for (let i = 0; i <= 64; i++) {
-          const t = (i / 64) * Math.PI * 2, x = 16 * Math.pow(Math.sin(t), 3), y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-          c.lineTo(w / 2 + x * w * 0.028, h * 0.47 - y * h * 0.028);
-        }
-        c.fill();
-      }
-    ];
-
-    function targets() {
-      if (!dots.length) return;
-      const cols = Math.round(f.w / gap), rows = Math.round(f.h / gap);
-      off.width = cols; off.height = rows;
-      octx.fillStyle = '#000'; octx.fillRect(0, 0, cols, rows);
-      SHAPES[shape](octx, cols, rows);
-      const data = octx.getImageData(0, 0, cols, rows).data;
-      dots.forEach(d => { d.t = data[(d.j * cols + d.i) * 4] / 255; });
-    }
     function size() {
-      if (!stage.offsetParent) return;
-      f = fitCanvas(cv, stage, 2);
-      gap = clamp(f.w / 40, 7, 13);
-      const cols = Math.round(f.w / gap), rows = Math.round(f.h / gap);
-      dots = [];
-      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-        dots.push({ i, j, x: (i + 0.5) * gap, y: (j + 0.5) * gap, ox: 0, oy: 0, vx: 0, vy: 0, r: 0, t: 0 });
+      if (!hero.offsetParent) return;
+      const f = fitCanvas(cv, hero, 2);
+      W = f.w; H = f.h; D = f.d;
+      R = clamp(Math.min(W, H) * 0.17, 64, 190);
+      homeX = W < 760 ? W * 0.62 : W * 0.74;
+      homeY = W < 760 ? H * 0.32 : H * 0.36;
+      if (!ready) { cx = homeX; cy = homeY - 40; vx = -5; vy = 2.5; ready = true; }
+      cx = clamp(cx, R, W - R); cy = clamp(cy, R, H - R);
+      for (let i = 0; i < N; i++) r[i] = R;
+      if (reduceMotion) draw(0);
+      wake();
+    }
+    const local = e => { const b = hero.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const hit = (x, y) => Math.hypot(x - cx, y - cy) < R * 1.08;
+
+    hero.addEventListener('pointermove', e => {
+      [px, py] = local(e);
+      if (!drag) Cursor.set(hit(px, py) ? plain('cursor.drag') : null);
+      wake();
+    });
+    hero.addEventListener('pointerleave', () => { if (!drag) { px = py = -9999; Cursor.set(null); } });
+    hero.addEventListener('pointerdown', e => {
+      const [x, y] = local(e);
+      if (!hit(x, y)) return;
+      drag = true; px = x; py = y; ox = x - cx; oy = y - cy;
+      downT = performance.now(); downX = x; downY = y;
+      try { hero.setPointerCapture(e.pointerId); } catch (err) {}
+      Cursor.set(plain('cursor.drag'));
+      e.preventDefault();
+      wake();
+    });
+    const release = e => {
+      if (!drag) return;
+      drag = false;
+      const [x, y] = local(e);
+      if (performance.now() - downT < 260 && Math.hypot(x - downX, y - downY) < 8) poke();
+      if (e.pointerType !== 'mouse') { px = py = -9999; }
+      Cursor.set(hit(x, y) ? plain('cursor.drag') : null);
+    };
+    hero.addEventListener('pointerup', release);
+    hero.addEventListener('pointercancel', release);
+    // No celular: impede a rolagem só quando o dedo começa em cima da bolha
+    hero.addEventListener('touchstart', e => {
+      const t = e.touches[0]; if (!t) return;
+      const [x, y] = local(t);
+      if (hit(x, y)) e.preventDefault();
+    }, { passive: false });
+
+    function poke() {
+      for (let i = 0; i < N; i++) rv[i] += (Math.random() - 0.3) * R * 0.18;
+      vx += (Math.random() - 0.5) * 14; vy -= 6 + Math.random() * 6;
+      wob = 1; surprised = 1;
+    }
+
+    watch(hero);
+    function step(t) {
+      if (drag) {
+        const tx = px - ox, ty = py - oy;
+        vx = (tx - cx) * 0.45; vy = (ty - cy) * 0.45;
+        cx += vx; cy += vy;
+      } else {
+        vx += (homeX - cx) * 0.00045 + Math.sin(t * 0.7) * 0.025;
+        vy += (homeY - cy) * 0.00045 + Math.cos(t * 0.9) * 0.025;
+        vx *= 0.988; vy *= 0.988;
+        cx += vx; cy += vy;
       }
-      targets();
-      ready = true;
-      if (reduceMotion) { dots.forEach(d => { d.r = d.t * gap * 0.5; }); draw(0); }
-      wake();
+      const m = R * 0.6;
+      if (cx < m) { cx = m; vx = Math.abs(vx) * 0.7; }
+      if (cx > W - m) { cx = W - m; vx = -Math.abs(vx) * 0.7; }
+      if (cy < m) { cy = m; vy = Math.abs(vy) * 0.7; }
+      if (cy > H - m) { cy = H - m; vy = -Math.abs(vy) * 0.7; }
+
+      const ax = vx - pvx, ay = vy - pvy;
+      pvx = vx; pvy = vy;
+      const hasP = px > -999 && !drag;
+      const dpx = px - cx, dpy = py - cy, dp = Math.hypot(dpx, dpy) || 1;
+      for (let i = 0; i < N; i++) {
+        const c = COS[i], s = SIN[i];
+        rv[i] -= (ax * c + ay * s) * 1.15;
+        rv[i] += (R - r[i]) * 0.07;
+        rv[i] += (r[(i + 1) % N] + r[(i - 1 + N) % N] - 2 * r[i]) * 0.12;
+        rv[i] += Math.sin(t * 2.1 + i * 0.85) * 0.09 * (1 + wob * 4);
+        if (hasP && dp < R * 1.7) {
+          const facing = (dpx * c + dpy * s) / dp;
+          if (facing > 0.55) rv[i] -= (1 - dp / (R * 1.7)) * (facing - 0.55) * 4.2;
+        }
+        rv[i] *= 0.86;
+        r[i] += rv[i];
+        const x = cx + c * r[i], y = cy + s * r[i];
+        if (x > W - 1 && c > 0.01) r[i] = (W - 1 - cx) / c;
+        if (x < 1 && c < -0.01) r[i] = (1 - cx) / c;
+        if (y > H - 1 && s > 0.01) r[i] = (H - 1 - cy) / s;
+        if (y < 1 && s < -0.01) r[i] = (1 - cy) / s;
+        r[i] = Math.max(r[i], R * 0.35);
+      }
+      wob *= 0.95; surprised *= 0.97;
     }
-    function next(cx, cy) {
-      shape = (shape + 1) % SHAPES.length;
-      targets();
-      if (cx != null) dots.forEach(d => { // onda que sai do ponto do clique
-        const dx = d.x - cx, dy = d.y - cy, dist = Math.hypot(dx, dy) || 1, k = Math.max(0, 1 - dist / (f.w * 0.7)) * gap * 1.6;
-        d.vx += (dx / dist) * k; d.vy += (dy / dist) * k;
-      });
-      nextSwap = performance.now() / 1000 + 6;
-      wake();
-    }
-    const local = e => { const b = stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-    stage.addEventListener('pointermove', e => { [px, py] = local(e); inside = true; wake(); });
-    stage.addEventListener('pointerleave', () => { px = py = -9999; inside = false; });
-    stage.addEventListener('click', e => { const [x, y] = local(e); next(x, y); });
 
     function draw(t) {
-      ctx.setTransform(f.d, 0, 0, f.d, 0, 0);
-      ctx.clearRect(0, 0, f.w, f.h);
-      ctx.fillStyle = '#efece6';
+      ctx.setTransform(D, 0, 0, D, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      const P = i => [cx + COS[i] * r[i], cy + SIN[i] * r[i]];
       ctx.beginPath();
-      for (let k = 0; k < dots.length; k++) {
-        const d = dots[k];
-        if (d.r < 0.35) continue;
-        const x = d.x + d.ox, y = d.y + d.oy;
-        ctx.moveTo(x + d.r, y);
-        ctx.arc(x, y, d.r, 0, Math.PI * 2);
+      let a = P(N - 1), b = P(0);
+      ctx.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      for (let i = 0; i < N; i++) {
+        const p = P(i), q = P((i + 1) % N);
+        ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
       }
+      ctx.closePath();
+      ctx.fillStyle = '#efece6';
       ctx.fill();
-    }
-    function step(t) {
-      const R = gap * 6.5, maxR = gap * 0.52;
-      for (let k = 0; k < dots.length; k++) {
-        const d = dots[k];
-        const breathe = 1 + Math.sin(t * 1.5 + d.x * 0.025 + d.y * 0.018) * 0.12;
-        let tr = d.t * maxR * breathe, tx = 0, ty = 0;
-        if (px > -999) {
-          const dx = d.x - px, dy = d.y - py, dist = Math.hypot(dx, dy);
-          if (dist < R) {
-            const k2 = 1 - dist / R, push = k2 * k2 * gap * 2.4;
-            tx = (dx / (dist || 1)) * push; ty = (dy / (dist || 1)) * push;
-            tr = Math.max(tr, k2 * maxR * 0.55); // os pontos acendem um pouco perto do cursor
-          }
+
+      // Olhos que seguem o cursor (e piscam)
+      let lx = Math.sin(t * 0.5) * 0.5, ly = Math.cos(t * 0.4) * 0.3;
+      if (px > -999) { const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy) || 1; const k = Math.min(1, d / 260); lx = (dx / d) * k; ly = (dy / d) * k; }
+      if (t > nextBlink) nextBlink = t + 2.5 + Math.random() * 3;
+      const bl = nextBlink - t < 0.13 ? 0.12 : 1;
+      const er = R * 0.075 * (1 + surprised * 0.5), eh = R * 0.115 * bl * (1 + surprised * 0.4);
+      ctx.fillStyle = '#000';
+      [-1, 1].forEach(sd => {
+        const ex = cx + sd * R * 0.25 + lx * R * 0.09, ey = cy - R * 0.1 + ly * R * 0.08;
+        ctx.beginPath(); ctx.ellipse(ex, ey, er, eh, 0, 0, Math.PI * 2); ctx.fill();
+        if (bl === 1) {
+          ctx.fillStyle = '#efece6';
+          ctx.beginPath(); ctx.arc(ex - er * 0.25 + lx * er * 0.3, ey - eh * 0.35 + ly * eh * 0.2, er * 0.32, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#000';
         }
-        d.r += (tr - d.r) * 0.09;
-        d.vx = (d.vx + (tx - d.ox) * 0.14) * 0.78;
-        d.vy = (d.vy + (ty - d.oy) * 0.14) * 0.78;
-        d.ox += d.vx; d.oy += d.vy;
-      }
+      });
+      // Boca: sorriso, ou "o" quando cutucada
+      const mxp = cx + lx * R * 0.08, myp = cy + R * 0.14 + ly * R * 0.05;
+      ctx.beginPath();
+      if (surprised > 0.25) ctx.ellipse(mxp, myp + R * 0.02, R * 0.05, R * 0.07 * surprised, 0, 0, Math.PI * 2);
+      else ctx.arc(mxp, myp - R * 0.04, R * 0.09, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.lineWidth = Math.max(2, R * 0.03); ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
+      if (surprised > 0.25) ctx.fill(); else ctx.stroke();
     }
-    watch(stage);
+
     tasks.add(t => {
-      if (!ready || !current || current.key !== 'inicio' || reduceMotion) return false;
-      if (!visible(stage)) return false;
-      if (!inside && t > nextSwap) { if (nextSwap > 0) next(); nextSwap = t + 6; }
+      if (!current || current.key !== 'inicio' || !W) return false;
+      if (!visible(hero) && !drag) return false;
+      if (reduceMotion) return false;
       step(t); draw(t);
       return true;
     });
-    window.addEventListener('resize', () => { clearTimeout(size._t); size._t = setTimeout(size, 150); });
-    return { size, refresh: targets };
+    window.addEventListener('resize', () => { clearTimeout(size._t); size._t = setTimeout(size, 120); });
+    return { size };
   })();
 
   /* 6. INÍCIO --------------------------------------------------------------- */
@@ -1283,11 +1354,7 @@
   function renderSocials() {
     const list = SITE.socials || [];
     const attrs = s => (s.url && s.url !== '#') ? `href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"` : 'href="#" data-placeholder-link';
-    $$('[data-socials]').forEach(n => {
-      n.innerHTML = n.dataset.socials === 'big'
-        ? list.map(s => `<a ${attrs(s)} data-cursor="@cursor.open">${esc(s.label)}<span aria-hidden="true">↗</span></a>`).join('')
-        : list.map(s => `<a ${attrs(s)} data-cursor="@cursor.open">${esc(s.label)} ↗</a>`).join('');
-    });
+    $$('[data-socials]').forEach(n => { n.innerHTML = list.map(s => `<a ${attrs(s)} data-cursor="@cursor.open">${esc(s.label)} ↗</a>`).join(''); });
   }
   // Bolhinha: olhos seguem o cursor; clique = pula e sobe a página
   const buddy = $('#to-top');
@@ -1316,7 +1383,7 @@
     $$('[data-reveal]:not(.is-in)').forEach(n => revealIO.observe(n));
     updateParallax();
     updateIntro();
-    Cursor.reset();
+    Cursor.reset && Cursor.reset();
     Flex.kick();
   }
   function renderAll() {
@@ -1331,6 +1398,6 @@
   setLang(state.lang);
   go(location.hash || '#/inicio', { instant: true, push: false });
   loadLetterboxd();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { $$('[data-flex]').forEach(flexify); Dots.size(); afterRender(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { $$('[data-flex]').forEach(flexify); Blob.size(); afterRender(); });
   window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { $$('[data-flex]').forEach(r => { if (r._chars) r._chars.forEach(c => { c.base = parseFloat(getComputedStyle(c.s).fontWeight) || c.base; }); }); updateParallax(); }, 150); });
 })();
