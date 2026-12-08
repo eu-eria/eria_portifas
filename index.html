@@ -2,279 +2,529 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Éria | Designer</title>
-  <meta name="description" content="Portfólio de Éria, designer multidisciplinar — produto, UI/UX, identidade visual e embalagens.">
-  <meta name="theme-color" content="#f4f4f0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme: dark)">
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('theme');
-        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', t);
-        document.documentElement.classList.add('js');
-      } catch (e) {}
-    })();
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Lucas Viana — Designer Multidisciplinar</title>
+
+  <!-- ✎ EDITAR: descrição que aparece no Google e quando o link é compartilhado -->
+  <meta name="description" content="Lucas Viana — designer multidisciplinar em São Paulo. Direção de arte, produto digital e motion design.">
+  <meta name="theme-color" content="#1a1a1a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Lucas Viana — Designer Multidisciplinar">
+  <meta property="og:description" content="Direção de arte, produto digital e motion design.">
+  <!-- ✎ EDITAR: imagem de prévia 1200×630 px -->
+  <meta property="og:image" content="assets/img/og-cover.jpg">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Notch:wght@200..700&family=Stack+Sans+Text:wght@200..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="stylesheet" href="assets/css/animations.css">
-  <link rel="stylesheet" href="assets/css/responsive.css">
+
+  <script defer src="assets/js/content.js"></script>
+  <script defer src="assets/js/main.js"></script>
 </head>
 <body>
-  <header>
-    <div class="id-stack">
-      <span class="tag">Éria</span>
-      <span class="tag">Designer</span>
-      <span class="tag">;]</span>
-    </div>
 
-    <nav class="nav-stack" aria-label="Navegação principal">
-      <a href="index.html" class="tag active">Home</a>
-      <a href="projects.html" class="tag">Projetos</a>
-      <button type="button" id="themeToggle" class="tag theme-toggle" aria-label="Alternar modo de cor" title="Modo de cor">
-        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 5h4"/><path d="M20 3v4"/>
-          <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>
-        </svg>
-        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
-          <path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
-        </svg>
-      </button>
-    </nav>
+  <!-- Cursor -->
+  <div id="cursor" aria-hidden="true">
+    <span class="cursor__dot"></span>
+    <span class="cursor__label" id="cursor-label"></span>
+  </div>
+
+  <!-- Cortina de transição entre abas -->
+  <div id="curtain" aria-hidden="true">
+    <span id="curtain-index" class="mono"></span>
+    <span id="curtain-title" class="display"></span>
+  </div>
+
+  <!-- Prévia flutuante (lista de trabalhos) -->
+  <div id="work-preview" aria-hidden="true"><div id="work-preview-art" class="media"></div></div>
+
+  <!-- ===================== CABEÇALHO ===================== -->
+  <header class="site-header">
+    <div class="site-header__row">
+      <a href="#/inicio" class="glass brand" data-cursor="@nav.inicio">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="brand__name display">Lucas Viana</span>
+        <span class="brand__status mono" data-i18n="header.status"></span>
+      </a>
+
+      <nav id="desktop-tabs" class="glass tabs" data-i18n-aria="nav.label">
+        <span id="tabs-indicator" aria-hidden="true"></span>
+        <button type="button" class="tabs__btn" data-nav-target="inicio" data-i18n="nav.inicio"></button>
+        <button type="button" class="tabs__btn" data-nav-target="trabalhos"><span data-i18n="nav.trabalhos"></span><span class="tabs__count mono" data-count="works-n"></span></button>
+        <button type="button" class="tabs__btn" data-nav-target="laboratorio" data-i18n="nav.laboratorio"></button>
+        <button type="button" class="tabs__btn" data-nav-target="sobre" data-i18n="nav.sobre"></button>
+        <button type="button" class="tabs__btn" data-nav-target="contato" data-i18n="nav.contato"></button>
+      </nav>
+
+      <div class="glass tools">
+        <span class="tools__clock mono"><span data-city></span> · <span data-clock>--:--:--</span></span>
+        <div class="lang" role="group" data-i18n-aria="header.langLabel">
+          <span class="lang__indicator" aria-hidden="true"></span>
+          <button type="button" class="lang__btn" data-lang="pt" data-cursor="Português">PT</button>
+          <button type="button" class="lang__btn" data-lang="en" data-cursor="English">EN</button>
+        </div>
+      </div>
+    </div>
   </header>
 
-  <!-- SUBMENU — trilho de "camadas", como o painel de layers de um software de design:
-       cada camada é uma seção da home; a ativa acende conforme o scroll.
-       Passe o mouse pra ver os nomes. Lógica em js/layers-nav.js -->
-  <nav class="layers-panel" aria-label="Seções da página">
-    <span class="layers-title" aria-hidden="true">Camadas</span>
-    <a href="#hero" class="layer-link is-active" data-scroll-to><span class="layer-label">Início</span><span class="layer-chip" aria-hidden="true"></span></a>
-    <a href="#teaser" class="layer-link" data-scroll-to><span class="layer-label">Trabalhos</span><span class="layer-chip" aria-hidden="true"></span></a>
-    <a href="#piras" class="layer-link" data-scroll-to><span class="layer-label">Piras</span><span class="layer-chip" aria-hidden="true"></span></a>
-    <a href="#servicos" class="layer-link" data-scroll-to><span class="layer-label">Serviços</span><span class="layer-chip" aria-hidden="true"></span></a>
-    <a href="#sobre" class="layer-link" data-scroll-to><span class="layer-label">Sobre</span><span class="layer-chip" aria-hidden="true"></span></a>
-    <a href="#contato" class="layer-link" data-scroll-to><span class="layer-label">Contato</span><span class="layer-chip" aria-hidden="true"></span></a>
+  <!-- Barra de abas no celular -->
+  <nav id="tabbar" data-i18n-aria="nav.label">
+    <button type="button" class="tabbar__btn" data-nav-target="inicio"><span class="mono">01</span><span data-i18n="nav.inicio"></span></button>
+    <button type="button" class="tabbar__btn" data-nav-target="trabalhos"><span class="mono">02</span><span data-i18n="nav.trabalhos"></span></button>
+    <button type="button" class="tabbar__btn" data-nav-target="laboratorio"><span class="mono">03</span><span data-i18n="nav.labShort"></span></button>
+    <button type="button" class="tabbar__btn" data-nav-target="sobre"><span class="mono">04</span><span data-i18n="nav.sobre"></span></button>
+    <button type="button" class="tabbar__btn" data-nav-target="contato"><span class="mono">05</span><span data-i18n="nav.contato"></span></button>
   </nav>
 
-  <main class="main-wrapper">
-    <!-- DOBRA 1 — HERO
-         O nome é o brinquedo: cada letra da Stack Sans Notch é um eixo variável (wght 200–700).
-         Perto do cursor a letra engorda e sobe; sem interação, uma onda percorre o nome.
-         Intensidade e velocidade em js/hero-weight.js -->
-    <section class="hero" id="hero">
-      <span class="crop crop-tl" aria-hidden="true"></span>
-      <span class="crop crop-tr" aria-hidden="true"></span>
-      <span class="crop crop-bl" aria-hidden="true"></span>
-      <span class="crop crop-br" aria-hidden="true"></span>
+  <noscript><p style="padding:120px 24px;text-align:center">Este portfólio precisa de JavaScript ativado. / This portfolio requires JavaScript.</p></noscript>
 
-      <h1 class="hero-name" aria-label="Éria Alencar">
-        <span class="hero-line hero-line-top" aria-hidden="true"><span class="hl">É</span><span class="hl">R</span><span class="hl">I</span><span class="hl">A</span></span>
-        <span class="hero-line hero-line-accent" aria-hidden="true"><span class="hl">A</span><span class="hl">L</span><span class="hl">E</span><span class="hl">N</span><span class="hl">C</span><span class="hl">A</span><span class="hl">R</span></span>
-      </h1>
+  <main id="app">
 
-      <div class="hero-foot">
-        <!-- TROQUE/AJUSTE AS FRASES DO HERO EM js/hero-slot.js — elas se revezam sozinhas
-             e viram "caça-níquel" ao passar o mouse nos projetos abaixo -->
-        <div class="hero-sub-wrap">
-          <p class="hero-sub text-body" id="heroSub">Designer multidisciplinar — e curiosa em tempo integral.</p>
+    <!-- ===================== 01 · INÍCIO ===================== -->
+    <section id="view-inicio" class="route-view">
+      <div class="hero">
+        <canvas id="hero-canvas" aria-hidden="true"></canvas>
+        <div class="wrap hero__inner">
+          <h1 class="hero__title display">
+            <span class="hero__line" data-i18n="hero.l1"></span>
+            <span class="hero__line hero__line--indent">
+              <span data-i18n="hero.l2"></span>
+              <button id="hero-spin" type="button" class="hero__spin mono" data-cursor="@cursor.spin" data-i18n-aria="hero.spinLabel">( <span id="hero-glyph">✦</span> )</button>
+            </span>
+            <span class="hero__line hero__line--right" data-i18n="hero.l3"></span>
+          </h1>
+
+          <div class="hero__bottom">
+            <div class="hero__lead-wrap">
+              <span class="kicker kicker--accent" data-i18n="hero.tags"></span>
+              <p class="hero__lead" data-i18n="hero.lead"></p>
+            </div>
+            <div class="hero__ctas">
+              <button type="button" data-goto="trabalhos" class="btn btn--solid magnetic" data-cursor="@cursor.view">
+                <span data-i18n="hero.cta"></span><span class="btn__count mono" data-count="works"></span>
+              </button>
+              <button type="button" data-goto="contato" class="btn btn--ghost magnetic" data-i18n="hero.cta2"></button>
+            </div>
+          </div>
         </div>
-        <div class="hero-side">
-          <span class="hero-meta">Goiás — Brasil</span>
-          <a href="#teaser" class="scroll-cue" data-scroll-to>Ver trabalhos <span class="cue-arrow" aria-hidden="true">↓</span></a>
+      </div>
+
+      <!-- Faixa de marcas -->
+      <div class="marquee" aria-hidden="true"><div id="marquee" class="marquee__track"></div></div>
+
+      <!-- Projetos em destaque (cartões empilháveis) -->
+      <div class="wrap section">
+        <div class="section-head">
+          <div>
+            <span class="kicker kicker--accent" data-i18n="home.featKicker"></span>
+            <h2 class="h2 display" data-i18n="home.featTitle"></h2>
+          </div>
+          <p class="section-head__desc" data-i18n="home.featDesc"></p>
+        </div>
+        <div id="featured-stack" class="stack"></div>
+        <div class="section-foot">
+          <button type="button" data-goto="trabalhos" class="btn btn--ghost btn--lg magnetic"><span data-i18n="home.viewAll"></span> <span class="arrow">→</span></button>
+        </div>
+      </div>
+
+      <!-- Especialidades -->
+      <div class="band">
+        <div class="wrap band__grid">
+          <div class="band__intro">
+            <span class="kicker" data-i18n="home.servKicker"></span>
+            <h2 class="h3 display" data-i18n="home.servTitle"></h2>
+            <p class="muted" data-i18n="home.servDesc"></p>
+          </div>
+          <div id="disciplines" class="disc-list"></div>
+        </div>
+      </div>
+
+      <!-- Portais para Laboratório e Sobre -->
+      <div class="wrap section">
+        <span class="kicker" data-i18n="home.portalsLabel"></span>
+        <div class="portals">
+          <a href="#/laboratorio" class="portal portal--accent" data-cursor="@nav.laboratorio">
+            <span class="portal__glow" aria-hidden="true"></span>
+            <div class="portal__top mono"><span class="chip chip--dark" data-i18n="home.portalLabTag"></span><span data-i18n="home.portalLabMeta"></span></div>
+            <div>
+              <h3 class="h3 display" data-i18n="home.portalLabTitle"></h3>
+              <p data-i18n="home.portalLabDesc"></p>
+            </div>
+          </a>
+          <a href="#/sobre" class="portal" data-cursor="@nav.sobre">
+            <span class="portal__glow" aria-hidden="true"></span>
+            <div class="portal__top mono"><span class="chip" data-i18n="home.portalAboutTag"></span><span data-i18n="home.portalAboutMeta"></span></div>
+            <div>
+              <h3 class="h3 display" data-i18n="home.portalAboutTitle"></h3>
+              <p data-i18n="home.portalAboutDesc"></p>
+            </div>
+          </a>
         </div>
       </div>
     </section>
 
-    <!-- DOBRA 2 — TEASER DE PROJETOS (bento assimétrico: alto, largo e um tile de CTA) -->
-    <div class="teaser-intro" id="teaser">
-      <p class="eyebrow">Trabalhos recentes</p>
-      <span class="bento-count">(05)</span>
-    </div>
-    <section class="teaser-bento">
-      <a href="project-template.html" class="project-card t-tall" data-category="ui-ux">
-        <span class="card-index">01</span>
-        <img src="https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=900&auto=format&fit=crop" alt="Capa do projeto Fintech App" class="project-image">
-        <span class="card-reveal">Ver projeto <span class="arrow">→</span></span>
-        <div class="project-info"><span class="project-title">Fintech App</span><span class="project-category">UI/UX</span></div>
-      </a>
-      <a href="project-template.html" class="project-card" data-category="embalagem">
-        <span class="card-index">02</span>
-        <img src="https://images.unsplash.com/photo-1628102491629-778571d893a3?q=80&w=800&auto=format&fit=crop" alt="Capa do projeto Café Torra" class="project-image">
-        <span class="card-reveal">Ver projeto <span class="arrow">→</span></span>
-        <div class="project-info"><span class="project-title">Café Torra</span><span class="project-category">Embalagem</span></div>
-      </a>
-      <a href="project-template.html" class="project-card t-wide" data-category="digital">
-        <span class="card-index">03</span>
-        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=1200&auto=format&fit=crop" alt="Capa do projeto Aurora App" class="project-image">
-        <span class="card-reveal">Ver projeto <span class="arrow">→</span></span>
-        <div class="project-info"><span class="project-title">Aurora App</span><span class="project-category">Digital</span></div>
-      </a>
-      <a href="project-template.html" class="project-card" data-category="produto">
-        <span class="card-index">04</span>
-        <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800&auto=format&fit=crop" alt="Capa do projeto Luminária X" class="project-image">
-        <span class="card-reveal">Ver projeto <span class="arrow">→</span></span>
-        <div class="project-info"><span class="project-title">Luminária X</span><span class="project-category">Produto</span></div>
-      </a>
-      <a href="project-template.html" class="project-card" data-category="branding">
-        <span class="card-index">05</span>
-        <img src="https://picsum.photos/seed/eria-nebula/800/1000" alt="Capa do projeto Nébula" class="project-image">
-        <span class="card-reveal">Ver projeto <span class="arrow">→</span></span>
-        <div class="project-info"><span class="project-title">Nébula</span><span class="project-category">Branding</span></div>
-      </a>
-      <a href="projects.html" class="project-card cta-card" aria-label="Ver todos os projetos">
-        <span class="cta-kicker">E tem mais</span>
-        <span class="cta-big">Ver<br>todos</span>
-        <span class="cta-foot"><span class="cta-count">Projetos + piras</span><span class="cta-arrow" aria-hidden="true">↗</span></span>
-      </a>
+    <!-- ===================== 02 · TRABALHOS ===================== -->
+    <section id="view-trabalhos" class="route-view">
+      <div class="wrap page">
+        <header class="page-head">
+          <span class="kicker kicker--accent" data-i18n="work.kicker"></span>
+          <div class="page-head__row">
+            <h1 class="h1 display"><span data-i18n="work.title"></span> <sup class="mono" data-count="works"></sup></h1>
+            <p class="page-head__desc" data-i18n="work.desc"></p>
+          </div>
+          <div class="toolbar">
+            <div id="work-filters" class="segmented"></div>
+            <div class="segmented">
+              <button id="mode-grid" type="button" class="seg-btn seg-btn--accent is-on" aria-pressed="true" data-i18n="work.grid"></button>
+              <button id="mode-list" type="button" class="seg-btn seg-btn--accent" aria-pressed="false" data-i18n="work.list"></button>
+            </div>
+          </div>
+        </header>
+        <div id="works" class="works"></div>
+      </div>
     </section>
 
-    <!-- DOBRA 3 — FAIXA DE ÁREAS DE ATUAÇÃO (gira feito caça-níquel ao passar nos cards acima) -->
-    <section class="marquee" aria-label="Áreas de atuação">
-      <div class="marquee-track">
-        <div class="marquee-group">
-          <span>UI/UX</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Produto</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Identidade</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Embalagem</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Branding</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Web</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-        </div>
-        <div class="marquee-group" aria-hidden="true">
-          <span>UI/UX</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Produto</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Identidade</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Embalagem</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Branding</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
-          <span>Web</span><span class="sep"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12.0,2.0 13.6,8.0 19.1,4.9 16.0,10.4 22.0,12.0 16.0,13.6 19.1,19.1 13.6,16.0 12.0,22.0 10.4,16.0 4.9,19.1 8.0,13.6 2.0,12.0 8.0,10.4 4.9,4.9 10.4,8.0"/></svg></span>
+    <!-- ===================== ESTUDO DE CASO (#/trabalhos/slug) ===================== -->
+    <section id="view-case" class="route-view">
+      <div id="case" class="wrap wrap--narrow page"></div>
+    </section>
+
+    <!-- ===================== 03 · LABORATÓRIO ===================== -->
+    <section id="view-laboratorio" class="route-view">
+      <div class="wrap page">
+        <header class="page-head">
+          <span class="kicker kicker--accent" data-i18n="lab.kicker"></span>
+          <div class="page-head__row">
+            <h1 class="h1 display" data-i18n="lab.title"></h1>
+            <p class="page-head__desc" data-i18n="lab.desc"></p>
+          </div>
+          <div class="toolbar">
+            <div id="lab-filters" class="segmented">
+              <button type="button" class="seg-btn is-on" aria-pressed="true" data-lab-filter="all" data-cursor="@cursor.filter" data-i18n="lab.filters.all"></button>
+              <button type="button" class="seg-btn" aria-pressed="false" data-lab-filter="interactive" data-cursor="@cursor.filter" data-i18n="lab.filters.interactive"></button>
+              <button type="button" class="seg-btn" aria-pressed="false" data-lab-filter="type" data-cursor="@cursor.filter" data-i18n="lab.filters.type"></button>
+              <button type="button" class="seg-btn" aria-pressed="false" data-lab-filter="generative" data-cursor="@cursor.filter" data-i18n="lab.filters.generative"></button>
+            </div>
+          </div>
+        </header>
+
+        <div class="lab-grid">
+          <!-- EXP 01 · Tipografia cinética -->
+          <article class="lab-card lab-card--wide" data-lab-cat="type">
+            <div class="lab-card__head">
+              <div class="lab-card__title"><span class="badge">EXP 01</span><span data-i18n="lab.e1"></span></div>
+              <span class="lab-card__note" data-i18n="lab.e1hint"></span>
+            </div>
+            <div id="kin-stage" class="stage stage--type" data-cursor="@cursor.play">
+              <div id="kin-output" class="kin-output display"></div>
+              <span class="stage__foot mono" data-i18n="lab.e1foot"></span>
+            </div>
+            <div class="lab-card__controls">
+              <label class="field--grow">
+                <span class="sr-only" data-i18n="lab.placeholder"></span>
+                <input id="kin-input" type="text" maxlength="16" value="TROPICÁLIA" class="input mono" data-i18n-ph="lab.placeholder">
+              </label>
+              <label class="range"><span data-i18n="lab.speed"></span><input id="kin-speed" type="range" min="5" max="100" value="48"></label>
+              <label class="range"><span data-i18n="lab.amp"></span><input id="kin-amp" type="range" min="0" max="100" value="45"></label>
+              <label class="range"><span data-i18n="lab.skew"></span><input id="kin-skew" type="range" min="0" max="100" value="35"></label>
+            </div>
+          </article>
+
+          <!-- EXP 02 · Malha harmônica -->
+          <article class="lab-card lab-card--narrow" data-lab-cat="generative">
+            <div class="lab-card__head">
+              <div class="lab-card__title"><span class="badge">EXP 02</span><span data-i18n="lab.e2"></span></div>
+              <span id="harm-seed" class="lab-card__note"></span>
+            </div>
+            <div class="stage stage--canvas">
+              <canvas id="harm-canvas" data-cursor="@cursor.seed"></canvas>
+              <span class="stage__tip mono" data-i18n="lab.e2hint"></span>
+            </div>
+            <div class="lab-card__controls lab-card__controls--split">
+              <span id="harm-name" class="muted"></span>
+              <button id="harm-btn" type="button" class="btn btn--accent btn--sm" data-i18n="lab.newSeed"></button>
+            </div>
+          </article>
+
+          <!-- EXP 03 · Física elástica -->
+          <article class="lab-card lab-card--wide" data-lab-cat="interactive">
+            <div class="lab-card__head">
+              <div class="lab-card__title"><span class="badge">EXP 03</span><span data-i18n="lab.e3"></span></div>
+              <span class="lab-card__note" data-i18n="lab.e3tag"></span>
+            </div>
+            <div class="stage stage--canvas">
+              <canvas id="spring-canvas" data-cursor="@cursor.pull"></canvas>
+            </div>
+            <div class="lab-card__controls">
+              <label class="range"><span data-i18n="lab.tension"></span><input id="spring-k" type="range" min="2" max="25" value="9"></label>
+              <label class="range"><span data-i18n="lab.friction"></span><input id="spring-f" type="range" min="75" max="96" value="88"></label>
+              <button id="spring-throw" type="button" class="btn btn--ghost btn--sm" data-i18n="lab.throw"></button>
+            </div>
+          </article>
+
+          <!-- EXP 04 · Pôster 3D -->
+          <article class="lab-card lab-card--narrow" data-lab-cat="generative">
+            <div class="lab-card__head">
+              <div class="lab-card__title"><span class="badge">EXP 04</span><span data-i18n="lab.e4"></span></div>
+              <button id="poster-btn" type="button" class="link-btn" data-i18n="lab.e4btn"></button>
+            </div>
+            <div class="poster-wrap">
+              <div id="poster" class="poster" role="button" tabindex="0" data-cursor="@cursor.tilt">
+                <div id="poster-art" class="poster__art"></div>
+                <div id="poster-glare" class="poster__glare"></div>
+              </div>
+            </div>
+            <div class="lab-card__controls lab-card__controls--split">
+              <span id="poster-name" class="muted"></span>
+              <span class="muted" data-i18n="lab.e4tag"></span>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- DOBRA 4 — PIRAS (esteira: uma linha só que gira sozinha, como as faixas
-         do site — mas essa você pode AGARRAR: arrasta pra frear, rebobinar e dar
-         peteleco com inércia. Clique abre o lightbox. Física em js/piras-belt.js) -->
-    <section class="piras-home" id="piras">
-      <div class="teaser-intro">
-        <p class="eyebrow">Piras — sem briefing</p>
-        <a href="projects.html" class="tag">Mural completo →</a>
-      </div>
-      <p class="text-body piras-blurb">Estudos, testes e ideias soltas que eu faço por pura pira. A esteira anda sozinha — segura e arrasta pra fuçar, clica pra ver de perto.</p>
-      <div class="piras-belt" id="pirasBelt" aria-label="Esteira de piras — arraste para navegar">
-        <div class="piras-track">
-          <div class="belt-group">
-            <div class="pira-card"><img src="https://picsum.photos/seed/pira-01/700/900" alt="Pira 01 — estudo de cartaz" class="project-image"><span class="pira-caption">Estudo de cartaz — tipografia</span></div>
-            <div class="pira-card"><img src="https://picsum.photos/seed/pira-02/700/900" alt="Pira 02 — paleta de cor" class="project-image"><span class="pira-caption">Exercício de paleta</span></div>
-            <div class="pira-card"><img src="https://picsum.photos/seed/pira-03/700/900" alt="Pira 03 — textura" class="project-image"><span class="pira-caption">Textura digital</span></div>
-            <div class="pira-card"><img src="https://picsum.photos/seed/pira-04/700/900" alt="Pira 04 — rótulo especulativo" class="project-image"><span class="pira-caption">Rótulo especulativo</span></div>
-            <div class="pira-card"><img src="https://picsum.photos/seed/pira-05/700/900" alt="Pira 05 — ícone" class="project-image"><span class="pira-caption">Set de ícones</span></div>
-            <div class="pira-card"><img src="https://picsum.photos/seed/pira-06/700/900" alt="Pira 06 — colagem" class="project-image"><span class="pira-caption">Colagem digital</span></div>
+    <!-- ===================== 04 · SOBRE ===================== -->
+    <section id="view-sobre" class="route-view">
+      <div class="wrap page about">
+
+        <div class="about-intro">
+          <div class="polaroid-col">
+            <div id="polaroid-stack" class="polaroids" role="button" tabindex="0" data-cursor="@cursor.next" data-i18n-aria="about.polaroidAria">
+              <div class="polaroid polaroid--back1"></div>
+              <div class="polaroid polaroid--back2"></div>
+              <div class="polaroid polaroid--front">
+                <div id="polaroid-art" class="polaroid__art media"></div>
+                <div class="polaroid__cap mono"><span id="polaroid-cap"></span><span class="polaroid__hint" data-i18n="about.polaroidHint"></span></div>
+              </div>
+            </div>
+            <p class="polaroid-note" data-i18n="about.photoHint"></p>
+          </div>
+
+          <div class="about-text">
+            <span class="kicker kicker--accent" data-i18n="about.kicker"></span>
+            <h1 class="h2 display" data-i18n="about.title"></h1>
+            <p class="lead" data-i18n="about.p1"></p>
+            <p data-i18n="about.p2"></p>
+            <p data-i18n="about.p3"></p>
+            <div id="about-chips" class="chips"></div>
+          </div>
+        </div>
+
+        <!-- Mesa de referências -->
+        <div class="block">
+          <div class="block-head">
+            <div>
+              <span class="kicker kicker--accent" data-i18n="about.deskKicker"></span>
+              <h2 class="h3 display" data-i18n="about.deskTitle"></h2>
+            </div>
+            <div class="block-head__aside">
+              <span class="mono small muted hide-sm" data-i18n="about.deskHint"></span>
+              <button id="desk-reset" type="button" class="btn btn--ghost btn--sm" data-i18n="about.organize"></button>
+            </div>
+          </div>
+
+          <div id="desk" class="desk">
+            <div id="desk-note" class="desk__note mono" aria-live="polite" data-i18n="about.deskTip"></div>
+
+            <div class="sticker" data-sticker="0" data-x="5" data-y="10" data-r="-6" data-cursor="@cursor.drag" style="left:5%;top:10%;transform:rotate(-6deg)">
+              <div class="sticker__card s-paper">
+                <svg width="98" height="70" viewBox="0 0 98 70" aria-hidden="true"><rect x="6" y="14" width="86" height="50" rx="8" fill="#1a1a1a"/><rect x="6" y="14" width="86" height="14" rx="5" fill="#cfc9be"/><rect x="18" y="7" width="18" height="7" rx="2" fill="#9fd0f5"/><circle cx="50" cy="42" r="17" fill="#3f6d92" stroke="#f2efe9" stroke-width="3"/><circle cx="50" cy="42" r="7" fill="#1a1a1a"/></svg>
+                <span class="sticker__label" data-sticker-label></span>
+              </div>
+            </div>
+
+            <div class="sticker" data-sticker="1" data-x="27" data-y="8" data-r="5" data-cursor="@cursor.drag" style="left:27%;top:8%;transform:rotate(5deg)">
+              <div class="sticker__card s-blue">
+                <svg width="78" height="66" viewBox="0 0 78 66" aria-hidden="true"><polygon points="14,14 64,14 46,44 32,44" fill="#f2efe9"/><rect x="24" y="44" width="30" height="6" rx="3" fill="#1a1a1a"/><path d="M56 20 H66 C69 20 69 32 64 34 L50 38" stroke="#1a1a1a" stroke-width="4" fill="none"/></svg>
+                <span class="sticker__label" data-sticker-label></span>
+              </div>
+            </div>
+
+            <div class="sticker" data-sticker="2" data-x="50" data-y="11" data-r="-8" data-cursor="@cursor.drag" style="left:50%;top:11%;transform:rotate(-8deg)">
+              <div class="sticker__card s-round">
+                <svg width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="40" fill="#111" stroke="#333" stroke-width="2"/><circle cx="43" cy="43" r="28" fill="none" stroke="#2b2b2b" stroke-width="2"/><circle cx="43" cy="43" r="15" fill="#9fd0f5"/><circle cx="43" cy="43" r="4" fill="#111"/></svg>
+              </div>
+            </div>
+
+            <div class="sticker" data-sticker="3" data-x="72" data-y="9" data-r="6" data-cursor="@cursor.drag" style="left:72%;top:9%;transform:rotate(6deg)">
+              <div class="sticker__card s-paper">
+                <svg width="76" height="72" viewBox="0 0 76 72" aria-hidden="true"><rect x="10" y="6" width="56" height="60" rx="6" fill="#f2efe9" stroke="#1a1a1a" stroke-width="2.5"/><line x1="52" y1="6" x2="52" y2="66" stroke="#4f84ad" stroke-width="4"/><path d="M20 26 Q30 16 40 28 T46 42" stroke="#1a1a1a" stroke-width="2" fill="none"/></svg>
+                <span class="sticker__label" data-sticker-label></span>
+              </div>
+            </div>
+
+            <div class="sticker" data-sticker="4" data-x="11" data-y="50" data-r="4" data-cursor="@cursor.drag" style="left:11%;top:50%;transform:rotate(4deg)">
+              <div class="sticker__card s-dark">
+                <svg width="110" height="52" viewBox="0 0 110 52" aria-hidden="true"><rect x="4" y="6" width="102" height="40" rx="7" fill="#111"/><rect x="10" y="12" width="14" height="12" rx="3" fill="#9fd0f5"/><rect x="28" y="12" width="14" height="12" rx="3" fill="#f2efe9"/><rect x="46" y="12" width="14" height="12" rx="3" fill="#f2efe9"/><rect x="64" y="12" width="36" height="12" rx="3" fill="#4f84ad"/><rect x="10" y="28" width="90" height="12" rx="3" fill="#cfc9be"/></svg>
+                <span class="sticker__label" data-sticker-label></span>
+              </div>
+            </div>
+
+            <div class="sticker" data-sticker="5" data-x="41" data-y="48" data-r="-4" data-cursor="@cursor.drag" style="left:41%;top:48%;transform:rotate(-4deg)">
+              <div class="sticker__card s-blue">
+                <div class="sticker__book"><span>GRID</span><small>BROCKMANN</small></div>
+                <span class="sticker__label" data-sticker-label></span>
+              </div>
+            </div>
+
+            <div class="sticker" data-sticker="6" data-x="69" data-y="47" data-r="7" data-cursor="@cursor.drag" style="left:69%;top:47%;transform:rotate(7deg)">
+              <div class="sticker__card s-dark">
+                <svg width="76" height="68" viewBox="0 0 76 68" aria-hidden="true"><rect x="24" y="40" width="28" height="22" rx="4" fill="#9fd0f5"/><path d="M38 40 C20 30 14 14 28 12 C38 12 38 28 38 40 Z" fill="#a9c4ad"/><path d="M38 40 C56 30 62 14 48 12 C38 12 38 28 38 40 Z" fill="#f2efe9"/></svg>
+                <span class="sticker__label" data-sticker-label></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Agora / atualmente -->
+        <div class="block">
+          <span class="kicker" data-i18n="about.nowKicker"></span>
+          <h2 class="h3 display block-title" data-i18n="about.nowTitle"></h2>
+          <div id="now-grid" class="cards-4"></div>
+        </div>
+
+        <!-- Princípios -->
+        <div class="block">
+          <span class="kicker" data-i18n="about.princKicker"></span>
+          <h2 class="h3 display block-title" data-i18n="about.princTitle"></h2>
+          <div id="principles-grid" class="cards-4"></div>
+        </div>
+
+        <!-- Currículo -->
+        <div class="cv">
+          <div>
+            <h3 class="kicker" data-i18n="about.expTitle"></h3>
+            <ul id="exp-list" class="timeline"></ul>
+            <div id="cv-link" class="cv-link"></div>
+          </div>
+          <div class="cv__side">
+            <div>
+              <h3 class="kicker" data-i18n="about.eduTitle"></h3>
+              <div id="edu-list" class="mini-list"></div>
+            </div>
+            <div>
+              <h3 class="kicker" data-i18n="about.awardsTitle"></h3>
+              <div id="awards-list" class="mini-list"></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- DOBRA 5 — O QUE EU FAÇO
-         Passe o mouse numa linha: o título engorda (mesmo eixo variável do nome no hero) -->
-    <section class="services" id="servicos">
-      <div class="teaser-intro">
-        <p class="eyebrow">O que eu faço</p>
-        <span class="bento-count">4 frentes</span>
-      </div>
-      <ul class="service-list">
-        <li class="service-row">
-          <h3 class="service-name">Identidade &amp; branding</h3>
-          <p class="service-desc">Sistemas de marca com lógica e alma — do símbolo ao tom de voz, prontos pra viver fora do slide.</p>
-          <span class="service-tags"><span>Logo</span><span>Naming</span><span>Guidelines</span></span>
-        </li>
-        <li class="service-row">
-          <h3 class="service-name">UI &amp; produto digital</h3>
-          <p class="service-desc">Fluxos, telas e protótipos que respeitam quem usa. Bonito, pra mim, é o que funciona sem manual.</p>
-          <span class="service-tags"><span>UX</span><span>UI</span><span>Protótipo</span></span>
-        </li>
-        <li class="service-row">
-          <h3 class="service-name">Embalagem &amp; print</h3>
-          <p class="service-desc">Do molde da caixa ao acabamento: design que você segura na mão — e guarda depois de abrir.</p>
-          <span class="service-tags"><span>Rótulo</span><span>Caixa</span><span>Editorial</span></span>
-        </li>
-        <li class="service-row">
-          <h3 class="service-name">Direção de arte</h3>
-          <p class="service-desc">Conceito e consistência pra campanhas, conteúdo e tudo que precisar de um olho fino por perto.</p>
-          <span class="service-tags"><span>Campanha</span><span>Conteúdo</span><span>Foto</span></span>
-        </li>
-      </ul>
-    </section>
+    <!-- ===================== 05 · CONTATO ===================== -->
+    <section id="view-contato" class="route-view">
+      <div class="wrap page">
+        <div class="contact">
+          <div class="contact__intro">
+            <span class="kicker kicker--accent kicker--live"><span class="status-dot" aria-hidden="true"></span><span data-i18n="contact.kicker"></span></span>
+            <h1 class="h1 display" data-i18n="contact.title"></h1>
+            <p class="muted" data-i18n="contact.desc"></p>
 
-    <!-- DOBRA 6 — SOBRE (breve, com espaço pra foto/gif) -->
-    <section class="about-blurb" id="sobre">
-      <div class="grid-2">
-        <div>
-          <p class="eyebrow">Sobre mim</p>
-          <h2 class="h2-brutal" style="margin: 0.75rem 0 1.25rem;">Produto, UI/UX, ID e design visual.</h2>
-          <p class="text-body">Baseada em Goiás, trabalho onde o digital encontra o físico: num dia é o fluxo de onboarding, no outro é o molde certo de uma caixa. Regra pessoal: se não faz sentido pra quem usa, volta pra prancheta.</p>
-        </div>
-        <!-- TROQUE POR SUA FOTO OU GIF: <img src="assets/eu.jpg" alt="Éria" class="about-photo" style="border-style: solid; object-fit: cover;"> -->
-        <div class="about-photo">Foto ou GIF aqui</div>
-      </div>
-    </section>
+            <button type="button" class="email-btn magnetic" data-copy-email data-cursor="@cursor.copy">
+              <span class="mono" data-email></span>
+              <span class="email-btn__status mono" data-copy-status data-i18n="contact.copy"></span>
+            </button>
+            <p class="mono small muted" data-i18n="contact.response"></p>
 
-    <!-- DOBRA 7 — CONTATO -->
-    <section class="contact-section" id="contato">
-      <div class="grid-2" style="gap: 4rem; align-items: start;">
-        <div>
-          <p class="eyebrow" style="margin-bottom: 1rem;">Bora?</p>
-          <h2 class="h2-brutal" style="font-size: clamp(1.6rem, 4vw, 2.8rem);">Tem um projeto em mente?</h2>
-          <p class="text-body" style="margin-top: 1.5rem; max-width: 34ch;">Me conta a ideia. Prometo responder rápido (e sem enrolação). Ou direto no <a href="mailto:seuemail@dominio.com" style="text-decoration: underline;">e-mail</a>.</p>
-          <div class="spin-badge" aria-hidden="true">
-            <svg viewBox="0 0 100 100">
-              <defs>
-                <path id="circlePath" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/>
-              </defs>
-              <text>
-                <!-- textLength distribui o texto na circunferência exata do círculo (238,8) -->
-                <textPath href="#circlePath" startOffset="0%" textLength="232" lengthAdjust="spacing">Disponível para novos projetos ✦</textPath>
-              </text>
-            </svg>
-            <span class="spin-badge-dot"></span>
+            <div>
+              <span class="kicker" data-i18n="contact.socials"></span>
+              <div class="social-pills" data-socials="pills"></div>
+            </div>
           </div>
+
+          <form id="brief" class="brief">
+            <div class="brief__head">
+              <h2 class="h4 display" data-i18n="contact.formTitle"></h2>
+              <span class="mono small muted" data-i18n="contact.formTime"></span>
+            </div>
+
+            <fieldset>
+              <legend class="field-label" data-i18n="contact.q1"></legend>
+              <div class="pills">
+                <button type="button" class="pill-opt is-on" aria-pressed="true" data-scope="site" data-i18n="contact.scopes.site"></button>
+                <button type="button" class="pill-opt" aria-pressed="false" data-scope="brand" data-i18n="contact.scopes.brand"></button>
+                <button type="button" class="pill-opt" aria-pressed="false" data-scope="product" data-i18n="contact.scopes.product"></button>
+                <button type="button" class="pill-opt" aria-pressed="false" data-scope="motion" data-i18n="contact.scopes.motion"></button>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend class="field-label" data-i18n="contact.q2"></legend>
+              <div class="pills">
+                <button type="button" class="pill-opt" aria-pressed="false" data-timeline="fast" data-i18n="contact.timelines.fast"></button>
+                <button type="button" class="pill-opt is-on" aria-pressed="true" data-timeline="ideal" data-i18n="contact.timelines.ideal"></button>
+                <button type="button" class="pill-opt" aria-pressed="false" data-timeline="flex" data-i18n="contact.timelines.flex"></button>
+              </div>
+            </fieldset>
+
+            <div class="form-row">
+              <label class="field"><span class="field-label" data-i18n="contact.name"></span><input id="f-name" type="text" required autocomplete="name" class="input" data-i18n-ph="contact.namePh"></label>
+              <label class="field"><span class="field-label" data-i18n="contact.email"></span><input id="f-email" type="email" required autocomplete="email" class="input" data-i18n-ph="contact.emailPh"></label>
+            </div>
+            <label class="field"><span class="field-label" data-i18n="contact.msg"></span><textarea id="f-msg" rows="4" required class="input" data-i18n-ph="contact.msgPh"></textarea></label>
+
+            <button type="submit" class="btn btn--accent btn--lg btn--block" data-cursor="@cursor.send" data-i18n="contact.submit"></button>
+
+            <div id="brief-ok" class="notice" hidden aria-live="polite">
+              <p id="brief-ok-title"></p>
+              <p id="brief-ok-meta" class="mono small"></p>
+            </div>
+          </form>
         </div>
-        <!-- TROQUE O SEU ENDPOINT DO FORMSPREE ABAIXO -->
-        <form action="https://formspree.io/f/seu-endpoint-aqui" method="POST" class="contact-form">
-          <input type="text" name="name" placeholder="Seu Nome" required>
-          <input type="email" name="email" placeholder="Seu Email" required>
-          <textarea name="message" rows="3" placeholder="Sua Mensagem" required></textarea>
-          <button type="submit">Enviar mensagem →</button>
-        </form>
       </div>
     </section>
   </main>
 
-  <footer>
-    <a href="mailto:seuemail@dominio.com">Vamos Conversar ↗</a>
-    <div class="footer-right">
-      <!-- EASTER EGG: clica no ;] e vê o que acontece (js/easter-egg.js).
-           Dica: quem insiste cinco vezes ganha um recado. -->
-      <button type="button" class="tag wink" id="wink" aria-label="Um segredinho">;]</button>
-      <span class="footer-note" id="footerNote">© 2026 Éria Alencar — feito à mão em Goiás.</span>
-    </div>
-  </footer>
+  <!-- ===================== RODAPÉ ===================== -->
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer__cta">
+        <span class="kicker kicker--accent" data-i18n="footer.kicker"></span>
+        <button type="button" data-goto="contato" class="footer__big display" data-cursor="@nav.contato">
+          <span data-i18n="footer.title"></span><span class="footer__arrow" aria-hidden="true">↗</span>
+        </button>
+        <button type="button" class="footer__email mono" data-copy-email data-cursor="@cursor.copy">
+          <span data-email></span><span class="footer__copied" data-copy-status data-i18n="contact.copy"></span>
+        </button>
+      </div>
 
-  <script src="https://unpkg.com/@studio-freight/lenis@1.0.34/dist/lenis.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-  <script src="assets/js/main.js"></script>
-  <script src="assets/js/ripple.js"></script>
-  <script src="assets/js/animations.js"></script>
-  <script src="assets/js/hero-slot.js"></script>
-  <script src="assets/js/hero-weight.js"></script>
-  <script src="assets/js/navigation.js"></script>
-  <script src="assets/js/piras-belt.js"></script>
-  <script src="assets/js/layers-nav.js"></script>
-  <script src="assets/js/easter-egg.js"></script>
+      <div class="footer__grid">
+        <div class="footer__col">
+          <h3 data-i18n="footer.nav"></h3>
+          <ul class="footer__links">
+            <li><a href="#/inicio" data-i18n="nav.inicio"></a></li>
+            <li><a href="#/trabalhos" data-i18n="nav.trabalhos"></a></li>
+            <li><a href="#/laboratorio" data-i18n="nav.laboratorio"></a></li>
+            <li><a href="#/sobre" data-i18n="nav.sobre"></a></li>
+            <li><a href="#/contato" data-i18n="nav.contato"></a></li>
+          </ul>
+        </div>
+        <div class="footer__col">
+          <h3 data-i18n="footer.social"></h3>
+          <ul class="footer__links" data-socials="list"></ul>
+        </div>
+        <div class="footer__col">
+          <h3 data-i18n="footer.contact"></h3>
+          <p data-i18n="footer.based"></p>
+          <p class="muted" data-i18n="footer.availability"></p>
+        </div>
+        <div class="footer__col">
+          <h3 data-i18n="footer.local"></h3>
+          <p class="footer__clock display" data-clock="short">--:--</p>
+          <p class="mono small muted">GMT-3</p>
+        </div>
+      </div>
+
+      <div class="footer__bottom mono">
+        <span data-i18n="footer.rights"></span>
+        <span data-i18n="footer.colophon"></span>
+        <button type="button" id="to-top" data-cursor="@cursor.top" data-i18n="footer.top"></button>
+      </div>
+    </div>
+    <!-- ✎ EDITAR: seu nome em letras gigantes no fim da página -->
+    <div class="footer__wordmark display" aria-hidden="true">Lucas Viana</div>
+  </footer>
 </body>
 </html>
