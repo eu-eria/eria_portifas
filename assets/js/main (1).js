@@ -1,554 +1,1080 @@
 /* =============================================================================
-   CONTENT.JS — TODO O TEXTO, PROJETOS E LINKS DO PORTFÓLIO
-   -----------------------------------------------------------------------------
-   COMO EDITAR
-   1. Cada texto existe em português (pt) e inglês (en). Edite os dois.
-   2. Trechos entre {{ ✎ ... }} marcam onde você pode acrescentar algo.
-      Com SHOW_EDIT_HINTS = true eles aparecem destacados em azul no site.
-      Substitua pelo seu texto (apague as chaves junto).
-      Com SHOW_EDIT_HINTS = false, os marcadores que sobrarem somem do site.
-   3. Dentro dos textos pode usar <em>itálico</em>, <strong>negrito</strong> e <br>.
-   4. Imagens: coloque em assets/img/ e escreva o caminho no campo "image"
-      (ex.: 'assets/img/projetos/nexo-capa.jpg'). Campo vazio = arte provisória.
+   MAIN.JS — comportamento do portfólio
+   Os textos ficam em content.js; aqui só muda se quiser alterar funcionamento.
+   0 Utilitários · 1 Idioma · 2 Roteador · 3 Cursor · 4 Início · 5 Trabalhos
+   6 Estudo de caso · 7 Laboratório · 8 Sobre · 9 Contato · 10 Rodapé
+   11 Canvas do hero · 12 Inicialização
    ============================================================================= */
+(function () {
+  'use strict';
 
-window.SITE = {
-  SHOW_EDIT_HINTS: true,          // ✎ mude para false antes de publicar a versão final
-  defaultLang: 'pt',
-  autoDetectLang: true,           // visitante com navegador em inglês abre em EN
-  name: 'Lucas Viana',
-  email: 'ola@lucasviana.design', // ✎ seu e-mail real
-  timezone: 'America/Sao_Paulo',
-  cityShort: 'SP',
-  cvUrl: '',                      // ✎ ex.: 'assets/cv-lucas-viana.pdf'
+  const SITE = window.SITE || {};
+  const STRINGS = window.STRINGS || {};
+  const PROJECTS = window.PROJECTS || [];
 
-  // ✎ Fotos das polaroids da aba Sobre (vazio = ilustração provisória)
-  aboutPhotos: ['', '', '', ''],  // ex.: 'assets/img/sobre/foto-01.jpg'
+  /* 0. UTILITÁRIOS ---------------------------------------------------------- */
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const pad = n => String(n).padStart(2, '0');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const strip = s => String(s == null ? '' : s).replace(/<[^>]*>/g, '').trim();
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
 
-  // ✎ Redes: troque '#' pelos links reais. Com '#', o link fica só de enfeite.
-  socials: [
-    { label: 'Instagram', handle: '@lucasviana',    url: '#' },
-    { label: 'Behance',   handle: '/lucasviana',    url: '#' },
-    { label: 'LinkedIn',  handle: '/in/lucasviana', url: '#' },
-    { label: 'Dribbble',  handle: '/lucasviana',    url: '#' },
-    { label: 'GitHub',    handle: '/lucasviana',    url: '#' },
-    { label: 'Read.cv',   handle: '/lucasviana',    url: '#' }
-  ]
-};
+  // Um único requestAnimationFrame para o site inteiro; dorme quando nada se mexe.
+  const tasks = new Set();
+  let rafId = 0;
+  function frame(now) {
+    rafId = 0;
+    const t = now / 1000;
+    let again = false;
+    tasks.forEach(fn => { if (fn(t) === true) again = true; });
+    if (again && !document.hidden) rafId = requestAnimationFrame(frame);
+  }
+  const wake = () => { if (!rafId && !document.hidden) rafId = requestAnimationFrame(frame); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
-/* -----------------------------------------------------------------------------
-   PROJETOS — os 3 com featured: true aparecem em destaque no Início.
-   category: 'product' (Produto Digital) | 'brand' (Identidade) | 'web' (Web & Motion)
-   ----------------------------------------------------------------------------- */
-const Q_PT = '{{✎ Depoimento curto do cliente: "frase", Nome — cargo.}}';
-const Q_EN = '{{✎ Short client quote: "sentence", Name — role.}}';
+  // Pausa animações de elementos fora da tela
+  const inView = new WeakMap();
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => inView.set(en.target, en.isIntersecting));
+    wake();
+  }, { rootMargin: '80px' });
+  const watch = el => { if (el) { inView.set(el, false); io.observe(el); } };
+  const visible = el => !!el && inView.get(el) === true;
 
-window.PROJECTS = [
-  {
-    slug: 'nexo-finance', featured: true, year: '2026', category: 'product',
-    image: '',   // ✎ capa
-    gallery: [], // ✎ imagens do processo: ['assets/img/projetos/nexo-01.jpg', ...]
-    link: '',    // ✎ link do projeto no ar (opcional)
-    palette: ['#161514', '#D94E34', '#FAF8F3', '#4A5D4E'],
-    pt: {
-      name: 'Nexo Finance', tagline: 'Banco digital para criadores',
-      client: 'Nexo Tecnologia S.A.', role: 'Lead Product Designer & Motion UI',
-      deliverables: ['App iOS & Android', 'Design system (180 componentes)', 'Protótipos interativos'],
-      summary: 'Redesenho completo da experiência bancária mobile: gestão de receitas autorais, divisão automática de impostos e gráficos táteis.',
-      challenge: 'Profissionais independentes achavam os aplicativos financeiros tradicionais intimidadores e cheios de jargão contábil, o que causava abandono no fluxo de planejamento mensal.',
-      solution: 'Trocamos tabelas densas por cartões modulares de fluxo de caixa, com feedback elástico imediato e uma paleta calorosa que reduz a ansiedade financeira. {{✎ Conte uma decisão de design específica e por que ela funcionou.}}',
-      results: ['+42% de retenção no 3º mês de uso', 'Nota 4,9 na App Store com 18 mil avaliações', 'Tempo de emissão de cobrança 60% menor'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Nexo Finance', tagline: 'A digital bank for creators',
-      client: 'Nexo Tecnologia S.A.', role: 'Lead Product Designer & Motion UI',
-      deliverables: ['iOS & Android app', 'Design system (180 components)', 'Interactive prototypes'],
-      summary: 'A full redesign of the mobile banking experience: creator income management, automatic tax splitting and tactile charts.',
-      challenge: 'Independent professionals found traditional finance apps intimidating and full of accounting jargon, which led to drop-off in the monthly planning flow.',
-      solution: 'We replaced dense tables with modular cash-flow cards, instant elastic feedback and a warm palette that eases financial anxiety. {{✎ Describe one specific design decision and why it worked.}}',
-      results: ['+42% retention by month 3', '4.9 App Store rating from 18k reviews', 'Invoice creation time cut by 60%'],
-      testimonial: Q_EN
-    }
-  },
-  {
-    slug: 'editora-bruma', featured: true, year: '2025', category: 'brand',
-    image: '', gallery: [], link: '',
-    palette: ['#F5F2EB', '#D94E34', '#161514', '#D49B35'],
-    pt: {
-      name: 'Editora Bruma', tagline: 'Acervo literário & loja',
-      client: 'Bruma Publicações Independentes', role: 'Direção de arte, identidade & e-commerce',
-      deliverables: ['Identidade tipográfica', 'Sistema de capas', 'Loja digital'],
-      summary: 'Sistema gráfico colecionável para coleções de poesia latino-americana e uma livraria virtual inspirada em fichas de biblioteca.',
-      challenge: 'Criar uma assinatura visual forte para que os livros fossem reconhecidos de longe nas livrarias, mantendo o custo de impressão baixo, em duas cores.',
-      solution: 'Desenvolvemos um grid suíço flexível com cintas numeradas em papel colorido e um e-commerce onde o leitor folheia as primeiras páginas com som e textura.',
-      results: ['1ª tiragem esgotada em 3 semanas', '+115% em assinaturas do clube do livro', 'Finalista no Prêmio Jabuti — capa'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Editora Bruma', tagline: 'Literary archive & bookstore',
-      client: 'Bruma Independent Publishing', role: 'Art direction, identity & e-commerce',
-      deliverables: ['Typographic identity', 'Cover system', 'Online store'],
-      summary: 'A collectible graphic system for Latin American poetry series, plus an online bookstore inspired by library index cards.',
-      challenge: 'Build a visual signature strong enough for the books to be recognised from across a bookstore, while keeping two-colour printing costs low.',
-      solution: 'We developed a flexible Swiss grid with numbered coloured paper bands, and an e-commerce site where readers leaf through the first pages with sound and texture.',
-      results: ['First print run sold out in 3 weeks', '+115% book club subscriptions', 'Jabuti Award finalist — cover design'],
-      testimonial: Q_EN
-    }
-  },
-  {
-    slug: 'festival-pulso', featured: true, year: '2025', category: 'web',
-    image: '', gallery: [], link: '',
-    palette: ['#111110', '#D49B35', '#D94E34', '#F5F2EB'],
-    pt: {
-      name: 'Festival Pulso', tagline: 'Identidade cinética & web',
-      client: 'Centro Cultural Pulso SP', role: 'Diretor de motion & web criativo',
-      deliverables: ['Site interativo', 'Motion para telões de LED', 'Gerador de credenciais'],
-      summary: 'Identidade viva que reage às frequências sonoras dos artistas convidados, com uma programação digital interativa.',
-      challenge: 'Unir música instrumental, arte generativa e debates urbanos sob um único guarda-chuva visual dinâmico, que a equipe interna conseguisse operar sozinha.',
-      solution: 'Construímos uma ferramenta web interna em que os produtores exportavam vídeos e pôsteres alimentados por áudio em segundos.',
-      results: ['48 mil visitantes únicos na semana do evento', 'Site of the Day — Awwwards', '+300 peças geradas automaticamente'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Festival Pulso', tagline: 'Kinetic identity & web',
-      client: 'Pulso Cultural Center, São Paulo', role: 'Motion director & creative web',
-      deliverables: ['Interactive website', 'LED screen motion', 'Badge generator'],
-      summary: 'A living identity that reacts to the sound frequencies of each guest artist, paired with an interactive digital programme.',
-      challenge: 'Bring instrumental music, generative art and urban talks under one dynamic visual umbrella that the in-house team could run on their own.',
-      solution: 'We built an internal web tool where producers exported audio-driven videos and posters in seconds.',
-      results: ['48k unique visitors during festival week', 'Awwwards Site of the Day', '300+ assets generated automatically'],
-      testimonial: Q_EN
-    }
-  },
-  {
-    slug: 'kora-sound', featured: false, year: '2024', category: 'product',
-    image: '', gallery: [], link: '',
-    palette: ['#EBE6DB', '#161514', '#D94E34', '#4A5D4E'],
-    pt: {
-      name: 'Kora Sound', tagline: 'Sintetizador modular virtual',
-      client: 'Kora Audio Berlim / SP', role: 'UI tátil & micro-interações',
-      deliverables: ['Interface de plugin VST', 'Knobs vetoriais', 'Landing page'],
-      summary: 'Interface inspirada nos equipamentos analógicos Braun dos anos 60 para um sintetizador de modelagem física.',
-      challenge: 'Músicos reclamavam de plugins poluídos, com menus escondidos ou esqueumorfismo exagerado e ilegível.',
-      solution: 'Desenhamos controles vetoriais planos com iluminação sutil de estado, cabos modulares magnéticos e visualização clara de envelope.',
-      results: ['12 mil licenças vendidas no lançamento', 'Elogiado pela revista Sound On Sound', 'Zero tickets de suporte sobre usabilidade'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Kora Sound', tagline: 'Virtual modular synthesizer',
-      client: 'Kora Audio Berlin / SP', role: 'Tactile UI & micro-interactions',
-      deliverables: ['VST plugin interface', 'Vector knobs', 'Landing page'],
-      summary: 'An interface inspired by 1960s Braun hardware for a physical-modelling synthesizer.',
-      challenge: 'Musicians complained about cluttered plugins with hidden menus or overdone, unreadable skeuomorphism.',
-      solution: 'We designed flat vector controls with subtle state lighting, magnetic patch cables and a clear envelope view.',
-      results: ['12k licences sold at launch', 'Praised by Sound On Sound magazine', 'Zero usability support tickets'],
-      testimonial: Q_EN
-    }
-  },
-  {
-    slug: 'vertice-arquitetura', featured: false, year: '2024', category: 'web',
-    image: '', gallery: [], link: '',
-    palette: ['#FAF8F3', '#161514', '#4A5D4E', '#A8A298'],
-    pt: {
-      name: 'Vértice', tagline: 'Estúdio de arquitetura contemporânea',
-      client: 'Vértice Arquitetos Associados', role: 'Direção digital, web design & transições',
-      deliverables: ['Site portfólio', 'Monografia impressa', 'Sinalização'],
-      summary: 'Monografia digital minimalista com navegação espacial em planta baixa e transições silenciosas.',
-      challenge: 'Deixar as fotografias de grande formato brilharem sem abrir mão das plantas técnicas e dos croquis.',
-      solution: 'Um alternador instantâneo entre "Modo Luz" (fotografia) e "Modo Traço" (desenho técnico), com zoom suave.',
-      results: ['+240% no tempo médio de sessão', '3 novos projetos institucionais captados pelo site'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Vértice', tagline: 'Contemporary architecture studio',
-      client: 'Vértice Arquitetos Associados', role: 'Digital direction, web design & transitions',
-      deliverables: ['Portfolio website', 'Printed monograph', 'Signage'],
-      summary: 'A minimal digital monograph with floor-plan spatial navigation and quiet transitions.',
-      challenge: 'Let large-format photography shine without giving up technical drawings and sketches.',
-      solution: 'An instant toggle between "Light Mode" (photography) and "Line Mode" (technical drawing), with smooth zoom.',
-      results: ['+240% average session time', '3 new institutional projects won through the site'],
-      testimonial: Q_EN
-    }
-  },
-  {
-    slug: 'semente-botanica', featured: false, year: '2023', category: 'brand',
-    image: '', gallery: [], link: '',
-    palette: ['#4A5D4E', '#F5F2EB', '#D49B35', '#161514'],
-    pt: {
-      name: 'Semente Botânica', tagline: 'Apotecário natural',
-      client: 'Semente Biocosméticos da Amazônia', role: 'Branding, embalagens & ilustração',
-      deliverables: ['Identidade visual', '14 embalagens refil', 'Direção fotográfica'],
-      summary: 'Marca sensorial que celebra bioativos brasileiros, com frascos de vidro âmbar reutilizáveis e rótulos tipográficos.',
-      challenge: 'Posicionar uma marca sustentável brasileira no mercado premium internacional sem recorrer a estereótipos folclóricos.',
-      solution: 'Criamos um herbário geométrico moderno com papéis texturizados de bagaço de cana e tipografia serifada clássica.',
-      results: ['42 pontos de venda em Lisboa e SP', 'Brasil Design Award — embalagem'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Semente Botânica', tagline: 'Natural apothecary',
-      client: 'Semente Amazon Biocosmetics', role: 'Branding, packaging & illustration',
-      deliverables: ['Visual identity', '14 refill packs', 'Photo direction'],
-      summary: 'A sensory brand celebrating Brazilian bioactives, with reusable amber glass bottles and typographic labels.',
-      challenge: 'Position a sustainable Brazilian brand in the international premium market without falling back on folkloric clichés.',
-      solution: 'We created a modern geometric herbarium with textured sugarcane-bagasse papers and classic serif typography.',
-      results: ['42 points of sale in Lisbon and São Paulo', 'Brasil Design Award — packaging'],
-      testimonial: Q_EN
+  function copyText(str) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(str).catch(() => legacyCopy(str));
+    } else legacyCopy(str);
+  }
+  function legacyCopy(str) {
+    const a = document.createElement('textarea');
+    a.value = str; a.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    a.remove();
+  }
+
+  /* 1. IDIOMA (PT / EN) ----------------------------------------------------- */
+  const LANGS = ['pt', 'en'];
+  const state = {
+    lang: (() => {
+      const saved = store.get('lv_lang');
+      if (LANGS.includes(saved)) return saved;
+      if (SITE.autoDetectLang) return (navigator.language || '').toLowerCase().startsWith('pt') ? 'pt' : 'en';
+      return SITE.defaultLang || 'pt';
+    })()
+  };
+
+  const raw = (path, lang) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), STRINGS[lang]);
+  const hints = s => String(s).replace(/\{\{\s*([\s\S]+?)\s*\}\}/g, (_, x) => (SITE.SHOW_EDIT_HINTS ? `<mark class="hint">${x}</mark>` : ''));
+  const vars = (s, v) => (v ? String(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  const fmt = s => (s == null ? '' : hints(s));
+  function tr(path, v) {
+    let s = raw(path, state.lang);
+    if (s == null) s = raw(path, 'pt');
+    return s == null ? '' : hints(vars(s, v));
+  }
+  const plain = (path, v) => strip(tr(path, v));
+  const arr = path => {
+    const a = raw(path, state.lang);
+    return Array.isArray(a) ? a : (raw(path, 'pt') || []);
+  };
+  const loc = p => Object.assign({}, p, p[state.lang] || p.pt || {});
+
+  function applyStatic() {
+    $$('[data-i18n]').forEach(el => { el.innerHTML = tr(el.dataset.i18n); });
+    $$('[data-i18n-ph]').forEach(el => el.setAttribute('placeholder', plain(el.dataset.i18nPh)));
+    $$('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', plain(el.dataset.i18nAria)));
+    $$('[data-email]').forEach(el => { el.textContent = SITE.email || ''; });
+    $$('[data-count="works"]').forEach(el => { el.textContent = `(${pad(PROJECTS.length)})`; });
+    $$('[data-count="works-n"]').forEach(el => { el.textContent = PROJECTS.length; });
+    $$('[data-city]').forEach(el => { el.textContent = SITE.cityShort || ''; });
+  }
+
+  function setLang(lang) {
+    if (!LANGS.includes(lang)) return;
+    state.lang = lang;
+    store.set('lv_lang', lang);
+    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+    const sw = $('.lang');
+    if (sw) sw.dataset.active = lang;
+    $$('[data-lang]').forEach(b => {
+      const on = b.dataset.lang === lang;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    applyStatic();
+    renderAll();
+    if (current) {
+      if (current.key === 'case') renderCase(current.slug);
+      updateNav(current.key);
+      updateTitle();
+      requestAnimationFrame(updateStack);
     }
   }
-];
+  $$('[data-lang]').forEach(b => b.addEventListener('click', () => { if (b.dataset.lang !== state.lang) setLang(b.dataset.lang); }));
 
-/* -----------------------------------------------------------------------------
-   TEXTOS DA INTERFACE (PT e EN)
-   ----------------------------------------------------------------------------- */
-window.STRINGS = {
-  pt: {
-    meta: { title: 'Lucas Viana — Designer Multidisciplinar', curtain: 'Navegando', curtainCase: 'Estudo de caso' },
-    nav: { label: 'Navegação principal', inicio: 'Início', trabalhos: 'Trabalhos', laboratorio: 'Laboratório', labShort: 'Lab', sobre: 'Sobre', contato: 'Contato', case: 'Estudo de caso' },
-    header: { status: 'Agenda aberta — Q1/Q2 2027', langLabel: 'Idioma' },
-    cursor: { view: 'Ver case', open: 'Abrir ↗', copy: 'Copiar', drag: 'Arrastar', play: 'Brincar', next: 'Próxima', send: 'Enviar ✦', top: 'Topo', spin: 'Girar ✦', filter: 'Filtrar', pull: 'Puxar', tilt: 'Inclinar', seed: 'Nova semente', expand: 'Expandir', back: 'Voltar' },
+  /* 2. ROTEADOR DE ABAS ------------------------------------------------------
+     #/inicio · #/trabalhos · #/trabalhos/:slug · #/laboratorio · #/sobre · #/contato
+     (rotas com # funcionam no GitHub Pages sem configuração extra)          */
+  const ROUTES = {
+    inicio: { num: '01', view: 'view-inicio' },
+    trabalhos: { num: '02', view: 'view-trabalhos' },
+    case: { num: '02', view: 'view-case' },
+    laboratorio: { num: '03', view: 'view-laboratorio' },
+    sobre: { num: '04', view: 'view-sobre' },
+    contato: { num: '05', view: 'view-contato' }
+  };
+  const curtain = $('#curtain'), curtainIndex = $('#curtain-index'), curtainTitle = $('#curtain-title');
+  const tabs = $('#desktop-tabs'), tabsIndicator = $('#tabs-indicator');
+  let current = null, transitioning = false, pending = null;
+  const scrollMemory = {};
 
-    hero: {
-      l1: 'Projetando sistemas',
-      l2: 'com <em>calor humano</em>',
-      l3: '&amp; interfaces em <em>movimento.</em>',
-      tags: 'Visual · Produto · Motion',
-      lead: 'Olá! Sou <strong>Lucas Viana</strong>, designer multidisciplinar baseado em São Paulo. Há 7 anos trabalho entre direção de arte editorial, produtos digitais e código criativo, para marcas que valorizam acabamento artesanal. {{✎ Uma frase sobre o tipo de projeto ou cliente que você mais quer atrair agora.}}',
-      cta: 'Ver trabalhos', cta2: 'Iniciar um projeto', spinLabel: 'Animar o fundo'
-    },
+  function parseHash(h) {
+    const clean = (h || '').replace(/^#\/?/, '').replace(/\/$/, '').trim();
+    if (!clean || clean === 'inicio') return { key: 'inicio', slug: null };
+    if (clean.indexOf('trabalhos/') === 0) return { key: 'case', slug: clean.split('/')[1] || '' };
+    if (ROUTES[clean] && clean !== 'case') return { key: clean, slug: null };
+    return { key: 'inicio', slug: null };
+  }
+  const hashFor = p => (p.key === 'case' ? `#/trabalhos/${p.slug}` : `#/${p.key}`);
+  const sigFor = p => `${p.key}:${p.slug || ''}`;
 
-    home: {
-      featKicker: 'Trabalhos em destaque',
-      featTitle: 'Projetos <em>selecionados</em>',
-      featDesc: 'Três projetos recentes que unem estratégia de produto, identidade visual e direção de motion.',
-      viewCase: 'Ver estudo de caso',
-      viewAll: 'Ver todos os trabalhos',
-      servKicker: 'Especialidades',
-      servTitle: 'Como ajudo times e fundadores a <em>destacar</em> suas ideias.',
-      servDesc: 'Passe o cursor ou clique em cada frente para ver os entregáveis. {{✎ Oferece algo que não está aqui (consultoria, workshops, mentoria)? Acrescente em "disciplines".}}',
-      portalsLabel: 'Continue explorando',
-      portalLabTag: '03 — Projetos pessoais', portalLabMeta: '4 experimentos ↗',
-      portalLabTitle: 'Laboratório &amp; <em>estudos à parte</em>',
-      portalLabDesc: 'Experimentos de código criativo, física de interface, tipografia cinética e pôsteres 3D — sem briefing comercial.',
-      portalAboutTag: '04 — Bastidores & bio', portalAboutMeta: 'Mesa interativa ↗',
-      portalAboutTitle: 'Sobre mim &amp; <em>colecionáveis</em>',
-      portalAboutDesc: 'Trajetória, princípios de ofício, o que estou ouvindo agora e uma mesa de referências para bagunçar.'
-    },
-
-    disciplines: [
-      { title: 'Direção de Arte & Conceito', desc: 'Construção de universos visuais coesos e memoráveis, guiando fotografia, ilustração, 3D e tom editorial desde o primeiro rascunho.', tags: ['Key visuals', 'Campanhas de lançamento', 'Guias de estilo'] },
-      { title: 'Design Digital & Produto (UI/UX)', desc: 'Interfaces web e mobile com clareza arquitetônica, micro-interações táteis e sistemas escaláveis em Figma.', tags: ['Design systems', 'Sites criativos', 'Apps SaaS & fintech'] },
-      { title: 'Identidade Visual & Branding', desc: 'Sistemas tipográficos proprietários, símbolos marcantes, paletas táteis e embalagens que contam histórias reais.', tags: ['Rebranding', 'Tipografia custom', 'Embalagens & impresso'] },
-      { title: 'Motion Design & Código Criativo', desc: 'Comportamento cinético de marca, transições coreografadas, protótipos em HTML5 Canvas e animações vetoriais interativas.', tags: ['Motion branding', 'Rive / Lottie', 'Experimentos web'] }
-    ],
-
-    work: {
-      kicker: '02 — Arquivo de projetos',
-      title: 'Trabalhos <em>selecionados</em>',
-      desc: 'Produto digital, sistemas de identidade e direção de movimento entregues entre 2023 e 2026. {{✎ Tem projetos sob NDA? Diga que podem ser apresentados mediante pedido.}}',
-      all: 'Todos', grid: 'Grade', list: 'Lista', open: 'Abrir',
-      cats: { product: 'Produto Digital', brand: 'Identidade & Branding', web: 'Web & Motion' }
-    },
-
-    case: {
-      back: '← Voltar para trabalhos', counter: 'Case {n} de {total}',
-      client: 'Cliente', role: 'Meu papel', year: 'Ano', deliverables: 'Entregáveis',
-      challenge: '01 / O desafio', solution: '02 / Direção & solução', results: '03 / Impacto & resultados',
-      quote: 'Depoimento', process: '04 / Processo',
-      processHint: '{{✎ Mostre o processo: coloque imagens em assets/img/projetos/ e liste os caminhos no campo "gallery" deste projeto.}}',
-      palette: 'Paleta do projeto — clique para copiar o HEX', copied: 'HEX copiado!',
-      live: 'Ver projeto no ar', liveHint: '{{✎ Se o projeto estiver no ar, coloque o link no campo "link".}}',
-      next: 'Próximo projeto'
-    },
-
-    lab: {
-      kicker: '03 — Pesquisa autoral & side projects',
-      title: 'Laboratório &amp; <em>estudos à parte</em>',
-      desc: 'Onde exploro código criativo, física de interface e tipografia cinética — livre de briefing comercial.',
-      filters: { all: 'Todos', interactive: 'Interativos', type: 'Tipografia', generative: 'Generativo' },
-      e1: 'Tipografia cinética', e1hint: 'Digite abaixo para testar', e1foot: 'Interpolação senoidal em tempo real',
-      placeholder: 'Digite uma palavra…', speed: 'Velocidade', amp: 'Amplitude', skew: 'Distorção',
-      e2: 'Malha harmônica', e2hint: 'Mova o cursor · clique para trocar', seed: 'Semente', newSeed: 'Nova semente ✦',
-      palettes: ['Azul & névoa', 'Grafite & gelo', 'Contraste noturno'],
-      e3: 'Física elástica — puxe e solte', e3tag: 'Lei de Hooke', tension: 'Tensão (k)', friction: 'Atrito', throw: 'Arremessar ↺', pull: 'PUXE',
-      e4: 'Pôster modernista 3D', e4btn: 'Trocar paleta ↻', e4tag: 'Tilt + brilho',
-      posters: ['Série Concreta #01 — Brasília', 'Série Concreta #02 — Burle Marx', 'Série Concreta #03 — Niemeyer']
-    },
-
-    about: {
-      kicker: '04 — Sobre mim',
-      title: 'Gosto de coisas digitais que parecem feitas <em>à mão, com calma.</em>',
-      p1: 'Oi! Eu sou o Lucas. Comecei fazendo fanzines e capas de discos independentes, até descobrir que a tela do navegador podia ter a mesma textura, o mesmo ritmo tipográfico e a mesma surpresa tátil do papel.',
-      p2: 'Nos últimos <strong>7 anos</strong> colaborei com fintechs, editoras culturais e estúdios de design, construindo sistemas que equilibram clareza funcional (produto) e emoção cinética (motion). Fora do Figma, fotografo em filme 35mm, coleciono discos instrumentais dos anos 70 e levo café a sério.',
-      p3: '{{✎ Conte como você trabalha com clientes: em que fase entra no projeto, como é seu processo e o que te diferencia.}}',
-      chips: ['📍 São Paulo, BR', '🎓 Design — FAU USP', '☕ Movido a café da Mantiqueira'],
-      polaroids: ['Mesa de manhã & V60', 'Rascunhos a nanquim', 'Caminhada fotográfica em SP', 'Garimpo de vinis & tipos'],
-      polaroidHint: 'Clique ↻', polaroidAria: 'Mostrar próxima foto',
-      photoHint: '{{✎ Troque as ilustrações por fotos suas em SITE.aboutPhotos}}',
-
-      deskKicker: 'Interativo · inventário afetivo',
-      deskTitle: 'Mesa de referências &amp; colecionáveis',
-      deskHint: 'Arraste ou clique nos 7 objetos',
-      deskTip: '<strong>Dica:</strong> clique ou arraste um objeto para ler a história por trás dele.',
-      organize: 'Organizar mesa ↺',
-      organized: '<strong>Mesa organizada!</strong> Os 7 objetos voltaram ao lugar.',
-      stickers: [
-        { label: 'Olympus 35mm', story: '📷 <strong>Olympus Trip 35:</strong> herdada do meu avô. Me ensinou a pensar no enquadramento antes de apertar o botão.' },
-        { label: 'Café filtrado', story: '☕ <strong>Hario V60:</strong> ritual sagrado das 9h. Proporção 1:15, torra média-clara.' },
-        { label: 'Clube da Esquina', story: '🎵 <strong>Clube da Esquina (LP, 1972):</strong> minha maior referência de como unir sofisticação técnica e alma brasileira.' },
-        { label: 'Sketchbook #14', story: '📓 <strong>Caderno A5 pontilhado:</strong> todo projeto nasce aqui, em nanquim 0.3, antes de abrir o Figma.' },
-        { label: 'Teclado 65%', story: '⌨️ <strong>Teclado 65% tátil:</strong> switches lubrificados para código e atalhos de After Effects sem cansar.' },
-        { label: 'Tipografia suíça', story: '📕 <strong>Sistemas de Grelha (Müller-Brockmann):</strong> o livro de cabeceira para saber exatamente quando quebrar o grid.' },
-        { label: 'Jiboia viva', story: '🌿 <strong>Jiboia do estúdio:</strong> sobrevive ao ar-condicionado e já deu a volta na estante.' }
-      ],
-
-      nowKicker: 'Status pessoal',
-      nowTitle: 'Agora / atualmente',
-      now: [
-        { label: 'Ouvindo no repeat', title: 'Marcos Valle — Previsão do Tempo', meta: 'Groove & synth analógico' },
-        { label: 'Lendo agora', title: 'The Creative Act: A Way of Being', meta: 'Rick Rubin' },
-        { label: 'Estudando à noite', title: 'Shaders GLSL & state machines no Rive', meta: 'Interação em tempo real' },
-        { label: 'Coordenadas', title: 'Pinheiros, São Paulo — Brasil', meta: '23°33\'S 46°41\'W · GMT-3' }
-      ],
-
-      princKicker: 'Filosofia de trabalho',
-      princTitle: 'Quatro princípios que guiam meu ofício',
-      principles: [
-        { tag: '01 / Clareza com alma', title: 'Usabilidade não precisa ser estéril.', desc: 'Produtos funcionais ganham vida quando carregam calor tipográfico, ritmo e pequenos momentos de encantamento.' },
-        { tag: '02 / Movimento intencional', title: 'Animar para orientar, nunca distrair.', desc: 'O motion explica de onde um elemento veio e para onde vai, criando continuidade espacial natural.' },
-        { tag: '03 / Protótipo é verdade', title: 'Sentir na mão vale mais que slides.', desc: 'Testar transições direto no navegador revela soluções que telas estáticas jamais mostrariam.' },
-        { tag: '04 / Obsessão pelo detalhe', title: 'Os últimos 10% definem os 100%.', desc: 'Espaçamento óptico, curvas de aceleração e microtextos bem escritos separam o bom do inesquecível.' }
-      ],
-
-      expTitle: 'Trajetória profissional',
-      experience: [
-        { role: 'Designer independente & diretor criativo', org: 'Lucas Viana Studio · clientes no Brasil e no exterior', period: '2024 — Hoje', desc: '{{✎ 1–2 linhas: tipo de cliente que atende, serviços principais e um resultado de destaque.}}' },
-        { role: 'Lead Product & Brand Designer', org: 'Nexo Tecnologia Financeira', period: '2022 — 2024', desc: '{{✎ O que você liderou (time, produto, design system) e um número de impacto.}}' },
-        { role: 'Senior Visual & Motion Designer', org: 'Estúdio Alvorada (branding & cultura)', period: '2020 — 2022', desc: '{{✎ Principais clientes ou projetos desse período.}}' },
-        { role: 'UI / Visual Designer', org: 'Coletivo Trama Digital', period: '2019 — 2020', desc: '' }
-      ],
-      eduTitle: 'Formação & cursos',
-      education: [
-        { title: 'Bacharelado em Design', meta: 'FAU — Universidade de São Paulo', year: '2015–19' },
-        { title: 'Tipografia Experimental', meta: 'Escola Britânica · curso livre intensivo', year: '' },
-        { title: 'Creative Coding & Shaders', meta: 'SuperHi + Motion Design School', year: '' }
-      ],
-      awardsTitle: 'Reconhecimentos',
-      awards: [
-        { title: 'Brasil Design Award', meta: 'Prata em craft digital', year: '2025' },
-        { title: 'Awwwards SOTD', meta: 'Menção honrosa & dev', year: '2024' },
-        { title: 'Latin American Design', meta: 'Finalista — identidade', year: '2023' }
-      ],
-      cv: 'Baixar currículo (PDF) ↓',
-      cvHint: '{{✎ Coloque o PDF do seu currículo em assets/ e o caminho em SITE.cvUrl}}'
-    },
-
-    contact: {
-      kicker: '05 — Agenda aberta para novos projetos',
-      title: 'Vamos construir algo <em>memorável?</em>',
-      desc: 'Prefere e-mail direto? Clique no botão para copiar meu endereço.',
-      copy: 'Copiar ⧉', copied: 'Copiado! ✦',
-      response: 'Tempo médio de resposta: até 24h úteis.',
-      socials: 'Redes & repositórios',
-      formTitle: 'Construtor rápido de conversa', formTime: '2 minutos',
-      q1: '1. O que vamos criar juntos? (múltipla escolha)',
-      scopes: { site: 'Site criativo', brand: 'Identidade visual', product: 'App / produto digital', motion: 'Motion design' },
-      q2: '2. Qual a expectativa de prazo?',
-      timelines: { fast: '2–4 semanas', ideal: '1–2 meses (ideal)', flex: 'Flexível / parceria' },
-      name: 'Seu nome *', namePh: 'Ex.: Marina Costa',
-      email: 'Seu e-mail *', emailPh: 'marina@empresa.com',
-      msg: 'Conte sobre o contexto e os objetivos *', msgPh: 'Estamos lançando um novo produto e buscamos…',
-      submit: 'Enviar proposta de conversa →',
-      okTitle: 'Pronto, {name}! Abrimos seu app de e-mail com a mensagem preenchida — é só enviar. ✦',
-      okMeta: 'Se nada abriu, copie o e-mail ao lado: {email}',
-      mailSubject: 'Novo projeto — {name}',
-      mailLabels: { name: 'Nome', email: 'E-mail', scope: 'Escopo', timeline: 'Prazo', general: 'Geral' }
-    },
-
-    footer: {
-      kicker: 'Tem um projeto em mente?',
-      title: 'Vamos <em>conversar.</em>',
-      nav: 'Navegação', social: 'Redes', contact: 'Contato', local: 'Horário local',
-      based: 'São Paulo, Brasil',
-      availability: 'Disponível para projetos freelance e parcerias. {{✎ ajuste sua disponibilidade}}',
-      rights: '© 2026 Lucas Viana. Todos os direitos reservados.',
-      colophon: 'Syne, Instrument Serif, Plus Jakarta Sans &amp; JetBrains Mono.',
-      top: 'Voltar ao topo ↑'
+  function routeLabel(p) {
+    if (p.key === 'case') {
+      const pr = PROJECTS.find(x => x.slug === p.slug);
+      return pr ? strip(loc(pr).name) : plain('nav.case');
     }
-  },
+    return plain('nav.' + p.key);
+  }
+  function updateTitle() {
+    if (!current) return;
+    document.title = current.key === 'inicio' ? plain('meta.title') : `${routeLabel(current)} — ${SITE.name || ''}`;
+  }
 
-  en: {
-    meta: { title: 'Lucas Viana — Multidisciplinary Designer', curtain: 'Loading', curtainCase: 'Case study' },
-    nav: { label: 'Main navigation', inicio: 'Home', trabalhos: 'Work', laboratorio: 'Lab', labShort: 'Lab', sobre: 'About', contato: 'Contact', case: 'Case study' },
-    header: { status: 'Booking Q1/Q2 2027', langLabel: 'Language' },
-    cursor: { view: 'View case', open: 'Open ↗', copy: 'Copy', drag: 'Drag', play: 'Play', next: 'Next', send: 'Send ✦', top: 'Top', spin: 'Spin ✦', filter: 'Filter', pull: 'Pull', tilt: 'Tilt', seed: 'New seed', expand: 'Expand', back: 'Back' },
+  function placeIndicator(navKey) {
+    if (!tabs || !tabsIndicator || tabs.offsetParent === null) return;
+    const btn = tabs.querySelector(`[data-nav-target="${navKey}"]`);
+    if (!btn) return;
+    tabsIndicator.style.width = btn.offsetWidth + 'px';
+    tabsIndicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+  }
+  function updateNav(key) {
+    const navKey = key === 'case' ? 'trabalhos' : key;
+    $$('[data-nav-target]').forEach(btn => {
+      const on = btn.dataset.navTarget === navKey;
+      btn.classList.toggle('is-active', on);
+      if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+    });
+    placeIndicator(navKey);
+  }
 
-    hero: {
-      l1: 'Designing systems',
-      l2: 'with <em>human warmth</em>',
-      l3: '&amp; interfaces in <em>motion.</em>',
-      tags: 'Visual · Product · Motion',
-      lead: 'Hi! I\'m <strong>Lucas Viana</strong>, a multidisciplinary designer based in São Paulo. For 7 years I\'ve worked across editorial art direction, digital products and creative code, for brands that care about a handcrafted finish. {{✎ One sentence about the kind of project or client you most want to attract right now.}}',
-      cta: 'See work', cta2: 'Start a project', spinLabel: 'Animate the background'
-    },
+  function commit(p, push) {
+    const first = !current;
+    if (current) scrollMemory[current.sig] = window.scrollY;
+    if (p.key === 'case' && !renderCase(p.slug)) p = { key: 'trabalhos', slug: null };
 
-    home: {
-      featKicker: 'Featured work',
-      featTitle: 'Selected <em>projects</em>',
-      featDesc: 'Three recent projects bringing together product strategy, visual identity and motion direction.',
-      viewCase: 'View case study',
-      viewAll: 'See all work',
-      servKicker: 'Services',
-      servTitle: 'How I help teams and founders make their ideas <em>stand out.</em>',
-      servDesc: 'Hover or click each area to see the deliverables. {{✎ Offer something not listed (consulting, workshops, mentoring)? Add it to "disciplines".}}',
-      portalsLabel: 'Keep exploring',
-      portalLabTag: '03 — Personal projects', portalLabMeta: '4 experiments ↗',
-      portalLabTitle: 'Lab &amp; <em>side studies</em>',
-      portalLabDesc: 'Creative code, interface physics, kinetic type and 3D posters — no client brief.',
-      portalAboutTag: '04 — Behind the scenes', portalAboutMeta: 'Interactive desk ↗',
-      portalAboutTitle: 'About me &amp; <em>collectibles</em>',
-      portalAboutDesc: 'Background, craft principles, what I\'m listening to and a reference desk you can mess up.'
-    },
+    const sig = sigFor(p), hash = hashFor(p);
+    if (location.hash !== hash) {
+      if (push) history.pushState(null, '', hash); else history.replaceState(null, '', hash);
+    }
+    const meta = ROUTES[p.key];
+    $$('.route-view').forEach(sec => sec.classList.toggle('is-active', sec.id === meta.view));
+    hidePreview();
+    current = { key: p.key, slug: p.slug, sig };
+    updateNav(p.key);
+    updateTitle();
+    window.scrollTo(0, p.key === 'case' ? 0 : (scrollMemory[sig] || 0));
 
-    disciplines: [
-      { title: 'Art Direction & Concept', desc: 'Building cohesive, memorable visual worlds — guiding photography, illustration, 3D and editorial tone from the very first sketch.', tags: ['Key visuals', 'Launch campaigns', 'Style guides'] },
-      { title: 'Digital Product Design (UI/UX)', desc: 'Web and mobile interfaces with architectural clarity, tactile micro-interactions and scalable Figma systems.', tags: ['Design systems', 'Creative websites', 'SaaS & fintech apps'] },
-      { title: 'Visual Identity & Branding', desc: 'Proprietary type systems, striking symbols, tactile palettes and packaging that tells real stories.', tags: ['Rebranding', 'Custom type', 'Packaging & print'] },
-      { title: 'Motion Design & Creative Code', desc: 'Kinetic brand behaviour, choreographed transitions, HTML5 Canvas prototypes and interactive vector animation.', tags: ['Motion branding', 'Rive / Lottie', 'Web experiments'] }
-    ],
+    if (!first) {
+      const h = $(`#${meta.view} h1`);
+      if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    }
+    requestAnimationFrame(() => { sizeCanvasesFor(p.key); updateStack(); wake(); });
+  }
 
-    work: {
-      kicker: '02 — Project archive',
-      title: 'Selected <em>work</em>',
-      desc: 'Digital product, identity systems and motion direction delivered between 2023 and 2026. {{✎ Have NDA projects? Mention they can be shown on request.}}',
-      all: 'All', grid: 'Grid', list: 'List', open: 'Open',
-      cats: { product: 'Digital Product', brand: 'Identity & Branding', web: 'Web & Motion' }
-    },
+  function go(hash, opts = {}) {
+    const push = opts.push !== false;
+    const p = parseHash(hash);
+    if (current && current.sig === sigFor(p)) {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      return;
+    }
+    if (transitioning) { pending = { hash, push }; return; }
+    if (!current || opts.instant || reduceMotion) { commit(p, push); return; }
 
-    case: {
-      back: '← Back to work', counter: 'Case {n} of {total}',
-      client: 'Client', role: 'My role', year: 'Year', deliverables: 'Deliverables',
-      challenge: '01 / The challenge', solution: '02 / Direction & solution', results: '03 / Impact & results',
-      quote: 'Testimonial', process: '04 / Process',
-      processHint: '{{✎ Show the process: add images to assets/img/projetos/ and list their paths in this project\'s "gallery" field.}}',
-      palette: 'Project palette — click to copy HEX', copied: 'HEX copied!',
-      live: 'Visit live project', liveHint: '{{✎ If the project is live, add its URL to the "link" field.}}',
-      next: 'Next project'
-    },
+    transitioning = true;
+    curtainIndex.textContent = p.key === 'case'
+      ? `02 — ${plain('meta.curtainCase')}`
+      : `${ROUTES[p.key].num} — ${plain('meta.curtain')}`;
+    curtainTitle.textContent = routeLabel(p);
+    curtain.classList.remove('is-out');
+    curtain.classList.add('is-in');
 
-    lab: {
-      kicker: '03 — Personal research & side projects',
-      title: 'Lab &amp; <em>side studies</em>',
-      desc: 'Where I explore creative code, interface physics and kinetic typography — free from client briefs.',
-      filters: { all: 'All', interactive: 'Interactive', type: 'Typography', generative: 'Generative' },
-      e1: 'Kinetic typography', e1hint: 'Type below to try it', e1foot: 'Real-time sine interpolation',
-      placeholder: 'Type a word…', speed: 'Speed', amp: 'Amplitude', skew: 'Skew',
-      e2: 'Harmonic mesh', e2hint: 'Move the cursor · click to switch', seed: 'Seed', newSeed: 'New seed ✦',
-      palettes: ['Blue & mist', 'Graphite & ice', 'Night contrast'],
-      e3: 'Spring physics — pull & release', e3tag: 'Hooke\'s law', tension: 'Tension (k)', friction: 'Friction', throw: 'Throw ↺', pull: 'PULL',
-      e4: 'Modernist 3D poster', e4btn: 'Switch palette ↻', e4tag: 'Tilt + glare',
-      posters: ['Concrete Series #01 — Brasília', 'Concrete Series #02 — Burle Marx', 'Concrete Series #03 — Niemeyer']
-    },
+    setTimeout(() => {
+      commit(p, push);
+      curtain.classList.replace('is-in', 'is-out');
+      setTimeout(() => {
+        curtain.classList.remove('is-out');
+        transitioning = false;
+        if (pending) { const next = pending; pending = null; go(next.hash, { push: next.push }); }
+      }, 360);
+    }, 240);
+  }
 
-    about: {
-      kicker: '04 — About me',
-      title: 'I like digital things that feel <em>handmade, unhurried.</em>',
-      p1: 'Hi! I\'m Lucas. I started out making fanzines and independent record covers, until I realised the browser could carry the same texture, typographic rhythm and tactile surprise as paper.',
-      p2: 'Over the last <strong>7 years</strong> I\'ve worked with fintechs, cultural publishers and design studios, building systems that balance functional clarity (product) with kinetic emotion (motion). Away from Figma I shoot 35mm film, collect 70s instrumental records and take coffee seriously.',
-      p3: '{{✎ Describe how you work with clients: at what stage you join, what your process looks like and what sets you apart.}}',
-      chips: ['📍 São Paulo, Brazil', '🎓 Design — FAU USP', '☕ Powered by Mantiqueira coffee'],
-      polaroids: ['Morning desk & V60', 'Ink sketches', 'Photo walk in São Paulo', 'Digging for records & type'],
-      polaroidHint: 'Click ↻', polaroidAria: 'Show next photo',
-      photoHint: '{{✎ Replace the illustrations with your own photos in SITE.aboutPhotos}}',
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-placeholder-link]')) { e.preventDefault(); return; }
+    const t = e.target.closest('[data-nav-target], [data-goto], [data-case-link], a[href^="#/"]');
+    if (!t) return;
+    if (t.tagName === 'A' && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) return;
+    e.preventDefault();
+    if (t.dataset.navTarget) go('#/' + t.dataset.navTarget);
+    else if (t.dataset.goto) go('#/' + t.dataset.goto);
+    else if (t.dataset.caseLink) go('#/trabalhos/' + t.dataset.caseLink);
+    else go(t.getAttribute('href'));
+  });
+  window.addEventListener('hashchange', () => go(location.hash || '#/inicio', { push: false }));
 
-      deskKicker: 'Interactive · sentimental inventory',
-      deskTitle: 'Reference desk &amp; collectibles',
-      deskHint: 'Drag or click the 7 objects',
-      deskTip: '<strong>Tip:</strong> click or drag an object to read the story behind it.',
-      organize: 'Tidy up ↺',
-      organized: '<strong>Desk tidied!</strong> All 7 objects are back in place.',
-      stickers: [
-        { label: 'Olympus 35mm', story: '📷 <strong>Olympus Trip 35:</strong> inherited from my grandfather. It taught me to think about framing before pressing the shutter.' },
-        { label: 'Pour-over', story: '☕ <strong>Hario V60:</strong> the sacred 9am ritual. 1:15 ratio, medium-light roast.' },
-        { label: 'Clube da Esquina', story: '🎵 <strong>Clube da Esquina (LP, 1972):</strong> my biggest reference for combining technical sophistication with Brazilian soul.' },
-        { label: 'Sketchbook #14', story: '📓 <strong>Dotted A5 notebook:</strong> every project starts here in 0.3 ink before Figma ever opens.' },
-        { label: '65% keyboard', story: '⌨️ <strong>Tactile 65% keyboard:</strong> lubed switches for code and After Effects shortcuts all day long.' },
-        { label: 'Swiss type', story: '📕 <strong>Grid Systems (Müller-Brockmann):</strong> my bedside book for knowing exactly when to break the grid.' },
-        { label: 'Living pothos', story: '🌿 <strong>Studio pothos:</strong> survives the air conditioning and has already wrapped around the bookshelf.' }
-      ],
+  if (tabs && 'ResizeObserver' in window) new ResizeObserver(() => current && updateNav(current.key)).observe(tabs);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => current && updateNav(current.key));
 
-      nowKicker: 'Personal status',
-      nowTitle: 'Now / currently',
-      now: [
-        { label: 'On repeat', title: 'Marcos Valle — Previsão do Tempo', meta: 'Groove & analogue synths' },
-        { label: 'Reading', title: 'The Creative Act: A Way of Being', meta: 'Rick Rubin' },
-        { label: 'Studying at night', title: 'GLSL shaders & Rive state machines', meta: 'Real-time interaction' },
-        { label: 'Coordinates', title: 'Pinheiros, São Paulo — Brazil', meta: '23°33\'S 46°41\'W · GMT-3' }
-      ],
+  /* 3. CURSOR — posição aplicada direto no movimento do mouse (sem atraso) -- */
+  const cursor = $('#cursor'), cursorLabel = $('#cursor-label');
+  if (finePointer && cursor) {
+    document.documentElement.classList.add('has-cursor');
+    const HOVERABLE = '[data-cursor], a, button, [role="button"], label, input[type="range"], .sticker, canvas';
+    let lastEl = null;
 
-      princKicker: 'Working philosophy',
-      princTitle: 'Four principles that guide my craft',
-      principles: [
-        { tag: '01 / Clarity with soul', title: 'Usability doesn\'t have to be sterile.', desc: 'Functional products come alive when they carry typographic warmth, rhythm and small moments of delight.' },
-        { tag: '02 / Intentional motion', title: 'Animate to guide, never to distract.', desc: 'Motion explains where an element came from and where it\'s going, creating natural spatial continuity.' },
-        { tag: '03 / Prototypes tell the truth', title: 'Feeling it beats any slide deck.', desc: 'Testing transitions in the browser reveals solutions static screens would never show.' },
-        { tag: '04 / Obsessed with detail', title: 'The last 10% defines the 100%.', desc: 'Optical spacing, easing curves and well-written microcopy separate good from unforgettable.' }
-      ],
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      if (!cursor.classList.contains('is-visible')) cursor.classList.add('is-visible');
+    }, { passive: true });
 
-      expTitle: 'Experience',
-      experience: [
-        { role: 'Independent Designer & Creative Director', org: 'Lucas Viana Studio · clients in Brazil and abroad', period: '2024 — Now', desc: '{{✎ 1–2 lines: who you work with, main services and one standout result.}}' },
-        { role: 'Lead Product & Brand Designer', org: 'Nexo Tecnologia Financeira', period: '2022 — 2024', desc: '{{✎ What you led (team, product, design system) and one impact metric.}}' },
-        { role: 'Senior Visual & Motion Designer', org: 'Estúdio Alvorada (branding & culture)', period: '2020 — 2022', desc: '{{✎ Key clients or projects from this period.}}' },
-        { role: 'UI / Visual Designer', org: 'Coletivo Trama Digital', period: '2019 — 2020', desc: '' }
-      ],
-      eduTitle: 'Education & courses',
-      education: [
-        { title: 'BA in Design', meta: 'FAU — University of São Paulo', year: '2015–19' },
-        { title: 'Experimental Typography', meta: 'Escola Britânica · intensive course', year: '' },
-        { title: 'Creative Coding & Shaders', meta: 'SuperHi + Motion Design School', year: '' }
-      ],
-      awardsTitle: 'Recognition',
-      awards: [
-        { title: 'Brasil Design Award', meta: 'Silver, digital craft', year: '2025' },
-        { title: 'Awwwards SOTD', meta: 'Honorable mention & dev', year: '2024' },
-        { title: 'Latin American Design', meta: 'Finalist — identity', year: '2023' }
-      ],
-      cv: 'Download CV (PDF) ↓',
-      cvHint: '{{✎ Put your CV PDF in assets/ and its path in SITE.cvUrl}}'
-    },
+    document.addEventListener('pointerover', e => {
+      const el = e.target.closest(HOVERABLE);
+      cursor.classList.toggle('is-text', !!e.target.closest('input:not([type="range"]), textarea'));
+      if (el === lastEl) return;
+      lastEl = el;
+      const key = el && el.dataset.cursor;
+      const label = key ? (key.charAt(0) === '@' ? plain(key.slice(1)) : key) : '';
+      cursorLabel.textContent = label;
+      cursor.classList.toggle('is-hover', !!el);
+      cursor.classList.toggle('has-label', !!label);
+    });
+    document.addEventListener('mouseout', e => { if (!e.relatedTarget) cursor.classList.remove('is-visible'); });
+    window.addEventListener('pointerdown', () => cursor.classList.add('is-down'));
+    window.addEventListener('pointerup', () => cursor.classList.remove('is-down'));
 
-    contact: {
-      kicker: '05 — Open for new projects',
-      title: 'Shall we build something <em>memorable?</em>',
-      desc: 'Prefer a direct email? Click the button to copy my address.',
-      copy: 'Copy ⧉', copied: 'Copied! ✦',
-      response: 'Average reply time: within 1 business day.',
-      socials: 'Social & repositories',
-      formTitle: 'Quick project brief', formTime: '2 minutes',
-      q1: '1. What are we making together? (pick any)',
-      scopes: { site: 'Creative website', brand: 'Visual identity', product: 'App / digital product', motion: 'Motion design' },
-      q2: '2. What timeline do you have in mind?',
-      timelines: { fast: '2–4 weeks', ideal: '1–2 months (ideal)', flex: 'Flexible / ongoing' },
-      name: 'Your name *', namePh: 'e.g. Marina Costa',
-      email: 'Your email *', emailPh: 'marina@company.com',
-      msg: 'Tell me about the context and goals *', msgPh: 'We\'re launching a new product and looking for…',
-      submit: 'Send project brief →',
-      okTitle: 'Done, {name}! Your email app opened with the message filled in — just hit send. ✦',
-      okMeta: 'If nothing opened, copy the email on the left: {email}',
-      mailSubject: 'New project — {name}',
-      mailLabels: { name: 'Name', email: 'Email', scope: 'Scope', timeline: 'Timeline', general: 'General' }
-    },
-
-    footer: {
-      kicker: 'Have a project in mind?',
-      title: 'Let\'s <em>talk.</em>',
-      nav: 'Navigation', social: 'Social', contact: 'Contact', local: 'Local time',
-      based: 'São Paulo, Brazil',
-      availability: 'Available for freelance projects and partnerships. {{✎ adjust your availability}}',
-      rights: '© 2026 Lucas Viana. All rights reserved.',
-      colophon: 'Syne, Instrument Serif, Plus Jakarta Sans &amp; JetBrains Mono.',
-      top: 'Back to top ↑'
+    // Botões magnéticos
+    if (!reduceMotion) {
+      let magEl = null, magRect = null;
+      document.addEventListener('pointermove', e => {
+        const m = e.target.closest('.magnetic');
+        if (m !== magEl) {
+          if (magEl) magEl.style.transform = '';
+          magEl = m;
+          magRect = m ? m.getBoundingClientRect() : null;
+        }
+        if (m && magRect) {
+          const dx = (e.clientX - (magRect.left + magRect.width / 2)) * 0.18;
+          const dy = (e.clientY - (magRect.top + magRect.height / 2)) * 0.18;
+          m.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+        }
+      }, { passive: true });
+      window.addEventListener('scroll', () => { if (magEl) { magEl.style.transform = ''; magEl = null; } }, { passive: true });
     }
   }
+
+  /* Capas provisórias (usadas enquanto o projeto não tem "image") ----------- */
+  const SVG = (inner, bg) => `<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="640" height="400" fill="${bg}"/>${inner}</svg>`;
+  const COVERS = {
+    'nexo-finance': SVG(`<rect x="190" y="38" width="260" height="324" rx="28" fill="#FAF8F3"/><rect x="214" y="72" width="212" height="96" rx="16" fill="#D94E34"/><text x="232" y="102" fill="#FAF8F3" font-family="JetBrains Mono" font-size="11">SALDO DISPONÍVEL</text><text x="232" y="142" fill="#FAF8F3" font-family="Syne" font-weight="800" font-size="28">R$ 28.450</text><rect x="214" y="184" width="100" height="74" rx="14" fill="#EBE6DB"/><rect x="326" y="184" width="100" height="74" rx="14" fill="#4A5D4E"/><path d="M220 318 Q270 272 320 302 T420 276" stroke="#161514" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="520" cy="110" r="54" fill="#D49B35" opacity="0.9"/><text x="36" y="366" fill="#FAF8F3" font-family="JetBrains Mono" font-size="12">NEXO // PRODUCT &amp; MOTION SYSTEM</text>`, '#161514'),
+    'editora-bruma': SVG(`<rect x="110" y="60" width="190" height="280" rx="6" fill="#FAF8F3" stroke="#161514" stroke-width="2"/><rect x="110" y="220" width="190" height="65" fill="#D94E34"/><text x="132" y="130" fill="#161514" font-family="Instrument Serif" font-style="italic" font-size="44">Cadernos</text><text x="132" y="168" fill="#161514" font-family="Instrument Serif" font-style="italic" font-size="44">do Vento</text><rect x="330" y="60" width="190" height="280" rx="6" fill="#161514"/><circle cx="425" cy="175" r="56" fill="#D49B35"/><text x="355" y="295" fill="#FAF8F3" font-family="JetBrains Mono" font-size="12">VOL. 12 • POESIA</text>`, '#E6E0D3'),
+    'festival-pulso': SVG(`<g stroke="#D49B35" stroke-width="3" fill="none"><circle cx="320" cy="200" r="150"/><ellipse cx="320" cy="200" rx="150" ry="60" transform="rotate(25 320 200)"/><ellipse cx="320" cy="200" rx="150" ry="60" transform="rotate(-25 320 200)"/></g><circle cx="320" cy="200" r="42" fill="#D94E34"/><text x="40" y="56" fill="#F5F2EB" font-family="Syne" font-weight="800" font-size="26">PULSO.25</text><text x="40" y="362" fill="#D49B35" font-family="JetBrains Mono" font-size="12">AUDIO-REACTIVE STAGE &amp; WEB</text>`, '#111110'),
+    'kora-sound': SVG(`<rect x="70" y="55" width="500" height="290" rx="22" fill="#FAF8F3" stroke="#161514" stroke-width="3"/><circle cx="175" cy="165" r="46" fill="#161514"/><line x1="175" y1="165" x2="175" y2="124" stroke="#D94E34" stroke-width="5" stroke-linecap="round"/><circle cx="320" cy="165" r="46" fill="#161514"/><line x1="320" y1="165" x2="352" y2="140" stroke="#D49B35" stroke-width="5" stroke-linecap="round"/><circle cx="465" cy="165" r="46" fill="#D94E34"/><line x1="465" y1="165" x2="435" y2="140" stroke="#FAF8F3" stroke-width="5" stroke-linecap="round"/><rect x="129" y="250" width="382" height="52" rx="10" fill="#161514"/><path d="M145 276 Q200 245 255 276 T365 276 T495 276" stroke="#D49B35" stroke-width="3" fill="none"/>`, '#DDD7C8'),
+    'vertice-arquitetura': SVG(`<g stroke="#161514" stroke-width="1" opacity="0.2"><line x1="160" y1="0" x2="160" y2="400"/><line x1="320" y1="0" x2="320" y2="400"/><line x1="480" y1="0" x2="480" y2="400"/><line x1="0" y1="200" x2="640" y2="200"/></g><rect x="160" y="90" width="320" height="220" fill="#4A5D4E"/><rect x="230" y="140" width="180" height="170" fill="#FAF8F3"/><text x="320" y="235" text-anchor="middle" fill="#161514" font-family="Syne" font-weight="800" font-size="30">VÉRTICE</text>`, '#F5F2EB'),
+    'semente-botanica': SVG(`<rect x="245" y="95" width="150" height="235" rx="24" fill="#9E5827"/><rect x="285" y="55" width="70" height="42" rx="8" fill="#161514"/><rect x="260" y="145" width="120" height="140" rx="8" fill="#FAF8F3"/><circle cx="320" cy="195" r="24" fill="#4A5D4E"/><text x="320" y="255" text-anchor="middle" fill="#161514" font-family="Instrument Serif" font-style="italic" font-size="28">Semente</text>`, '#4A5D4E')
+  };
+  function defaultCover(p) {
+    const [a = '#1a1a1a', b = '#9fd0f5', c = '#f2efe9'] = p.palette || [];
+    return SVG(`<circle cx="470" cy="190" r="130" fill="${b}"/><rect x="60" y="250" width="260" height="90" rx="14" fill="${c}"/><text x="60" y="90" fill="${c}" font-family="Syne" font-weight="800" font-size="36">${esc(strip(loc(p).name))}</text>`, a);
+  }
+  function cover(p) {
+    const L = loc(p);
+    if (p.image) return `<img src="${esc(p.image)}" alt="${esc(strip(L.name))} — ${esc(strip(L.tagline))}" loading="lazy" decoding="async">`;
+    return COVERS[p.slug] || defaultCover(p);
+  }
+
+  /* 4. INÍCIO --------------------------------------------------------------- */
+  const stackEl = $('#featured-stack');
+  const stickyMQ = window.matchMedia('(min-width: 1024px) and (min-height: 700px)');
+
+  function renderFeatured() {
+    const feats = PROJECTS.filter(p => p.featured);
+    stackEl.innerHTML = feats.map((rawP, i) => {
+      const p = loc(rawP);
+      return `
+      <a class="stack-card" href="#/trabalhos/${p.slug}" data-case-link="${p.slug}" data-cursor="@cursor.view" style="--i:${i}">
+        <article class="stack-card__inner">
+          <div class="stack-card__top"><span>${pad(i + 1)} / ${pad(feats.length)}</span><span>${p.client}</span><span>${p.year}</span></div>
+          <div class="stack-card__body">
+            <div class="stack-card__text">
+              <div>
+                <span class="chip">${tr('work.cats.' + p.category)}</span>
+                <h3 class="stack-card__title display">${p.name}</h3>
+                <p class="stack-card__tagline">${p.tagline}</p>
+              </div>
+              <p class="stack-card__summary">${fmt(p.summary)}</p>
+              <ul class="tag-list">${(p.deliverables || []).map(d => `<li>${d}</li>`).join('')}</ul>
+              <span class="stack-card__cta">${tr('home.viewCase')} <span class="arrow">→</span></span>
+            </div>
+            <div class="stack-card__media media">${cover(rawP)}</div>
+          </div>
+        </article>
+      </a>`;
+    }).join('');
+  }
+
+  function renderMarquee() {
+    const row = PROJECTS.map(p => `<span>${strip(loc(p).name)}</span><span class="marquee__star">✦</span>`).join('');
+    $('#marquee').innerHTML = `<div class="marquee__group">${row}</div><div class="marquee__group">${row}</div>`;
+  }
+
+  // Encolhe e escurece o cartão de baixo enquanto o próximo passa por cima
+  let stackQueued = false;
+  function updateStack() {
+    stackQueued = false;
+    if (!current || current.key !== 'inicio') return;
+    const cards = stackEl.children;
+    const on = stickyMQ.matches && !reduceMotion;
+    for (let i = 0; i < cards.length; i++) {
+      let p = 0;
+      const next = cards[i + 1];
+      if (on && next) {
+        const a = cards[i].getBoundingClientRect(), b = next.getBoundingClientRect();
+        p = Math.min(1, Math.max(0, 1 - (b.top - a.top) / Math.max(1, a.height)));
+      }
+      cards[i].style.setProperty('--p', p.toFixed(3));
+    }
+  }
+  window.addEventListener('scroll', () => {
+    if (!stackQueued && current && current.key === 'inicio') { stackQueued = true; requestAnimationFrame(updateStack); }
+  }, { passive: true });
+
+  // Acordeão de especialidades
+  const discBox = $('#disciplines');
+  let discOpen = 1;
+  function renderDisciplines() {
+    discBox.innerHTML = arr('disciplines').map((d, i) => `
+      <div class="disc${i === discOpen ? ' is-open' : ''}">
+        <button type="button" class="disc__head" data-disc="${i}" aria-expanded="${i === discOpen}" data-cursor="@cursor.expand">
+          <span class="disc__num mono">${pad(i + 1)}</span>
+          <span class="disc__title display">${d.title}</span>
+          <span class="disc__icon" aria-hidden="true">+</span>
+        </button>
+        <div class="disc__body"><div class="disc__clip"><div class="disc__content">
+          <p>${fmt(d.desc)}</p>
+          <ul class="tag-list">${(d.tags || []).map(t => `<li>${t}</li>`).join('')}</ul>
+        </div></div></div>
+      </div>`).join('');
+  }
+  function openDisc(i) {
+    discOpen = i;
+    $$('.disc', discBox).forEach((el, j) => {
+      el.classList.toggle('is-open', j === i);
+      el.querySelector('.disc__head').setAttribute('aria-expanded', j === i);
+    });
+  }
+  discBox.addEventListener('click', e => { const h = e.target.closest('[data-disc]'); if (h) openDisc(+h.dataset.disc); });
+  if (finePointer) discBox.addEventListener('mouseover', e => {
+    const h = e.target.closest('[data-disc]');
+    if (h && +h.dataset.disc !== discOpen) openDisc(+h.dataset.disc);
+  });
+
+  /* 5. TRABALHOS ------------------------------------------------------------ */
+  const worksEl = $('#works'), preview = $('#work-preview'), previewArt = $('#work-preview-art');
+  const CATS = ['product', 'brand', 'web'];
+  let workCat = 'all', workMode = 'grid', previewIdx = -1;
+
+  function hidePreview() { if (preview) preview.classList.remove('is-shown'); }
+
+  function renderWorkFilters() {
+    $('#work-filters').innerHTML = ['all'].concat(CATS).map(c => `
+      <button type="button" class="seg-btn${c === workCat ? ' is-on' : ''}" aria-pressed="${c === workCat}" data-work-filter="${c}" data-cursor="@cursor.filter">
+        ${c === 'all' ? `${tr('work.all')} (${PROJECTS.length})` : tr('work.cats.' + c)}
+      </button>`).join('');
+  }
+  $('#work-filters').addEventListener('click', e => {
+    const b = e.target.closest('[data-work-filter]');
+    if (!b) return;
+    workCat = b.dataset.workFilter;
+    renderWorkFilters();
+    renderWorks();
+  });
+
+  function renderWorks() {
+    const items = PROJECTS.filter(p => workCat === 'all' || p.category === workCat);
+    previewIdx = -1;
+    if (workMode === 'grid') {
+      worksEl.className = 'works works--grid';
+      worksEl.innerHTML = items.map((rawP, i) => {
+        const p = loc(rawP);
+        const wide = i === 0 && items.length % 2 === 1;
+        return `
+        <a href="#/trabalhos/${p.slug}" data-case-link="${p.slug}" data-cursor="@cursor.view" class="work-card${wide ? ' work-card--wide' : ''}">
+          <div class="work-card__media media">${cover(rawP)}<span class="media__badge">${p.year} · ${tr('work.cats.' + p.category)}</span></div>
+          <div class="work-card__body">
+            <p class="work-card__client">${p.client}</p>
+            <div class="work-card__row">
+              <h2 class="work-card__title display">${p.name} <em>— ${p.tagline}</em></h2>
+              <span class="work-card__open">${tr('work.open')} ↗</span>
+            </div>
+            <p class="work-card__summary">${fmt(p.summary)}</p>
+          </div>
+        </a>`;
+      }).join('');
+    } else {
+      worksEl.className = 'works works--list';
+      worksEl.innerHTML = items.map((rawP, i) => {
+        const p = loc(rawP);
+        return `
+        <a href="#/trabalhos/${p.slug}" data-case-link="${p.slug}" data-preview-idx="${PROJECTS.indexOf(rawP)}" data-cursor="@cursor.view" class="work-row">
+          <div class="work-row__main">
+            <span class="work-row__num">${pad(i + 1)}</span>
+            <div>
+              <h2 class="work-row__title display">${p.name}</h2>
+              <p class="work-row__sub">${p.client} — ${p.role}</p>
+            </div>
+          </div>
+          <div class="work-row__meta">
+            <span class="chip">${tr('work.cats.' + p.category)}</span>
+            <span>${p.year}</span>
+            <span class="work-row__arrow">→</span>
+          </div>
+        </a>`;
+      }).join('');
+    }
+    hidePreview();
+  }
+
+  // Prévia flutuante no modo lista
+  if (finePointer) {
+    let queued = false, px = 0, py = 0;
+    const setPos = (x, y) => {
+      px = Math.min(x + 200, window.innerWidth - 180);
+      py = y - 20;
+    };
+    worksEl.addEventListener('pointerover', e => {
+      if (workMode !== 'list') return;
+      const row = e.target.closest('.work-row');
+      if (!row) return;
+      const idx = +row.dataset.previewIdx;
+      if (idx !== previewIdx) { previewArt.innerHTML = cover(PROJECTS[idx]); previewIdx = idx; }
+      if (!preview.classList.contains('is-shown')) {
+        setPos(e.clientX, e.clientY);
+        preview.style.setProperty('--px', px + 'px');
+        preview.style.setProperty('--py', py + 'px');
+      }
+      preview.classList.add('is-shown');
+    });
+    worksEl.addEventListener('pointermove', e => {
+      if (workMode !== 'list') return;
+      setPos(e.clientX, e.clientY);
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        preview.style.setProperty('--px', px + 'px');
+        preview.style.setProperty('--py', py + 'px');
+      });
+    });
+    worksEl.addEventListener('pointerout', e => {
+      const to = e.relatedTarget;
+      if (!to || !to.closest || !to.closest('.work-row')) hidePreview();
+    });
+  }
+
+  const modeGrid = $('#mode-grid'), modeList = $('#mode-list');
+  function setMode(mode) {
+    workMode = mode;
+    modeGrid.classList.toggle('is-on', mode === 'grid');
+    modeList.classList.toggle('is-on', mode === 'list');
+    modeGrid.setAttribute('aria-pressed', mode === 'grid');
+    modeList.setAttribute('aria-pressed', mode === 'list');
+    renderWorks();
+  }
+  modeGrid.addEventListener('click', () => setMode('grid'));
+  modeList.addEventListener('click', () => setMode('list'));
+
+  /* 6. ESTUDO DE CASO ------------------------------------------------------- */
+  const caseEl = $('#case');
+  function renderCase(slug) {
+    const idx = PROJECTS.findIndex(p => p.slug === slug);
+    if (idx === -1) return false;
+    const rawP = PROJECTS[idx], p = loc(rawP), next = loc(PROJECTS[(idx + 1) % PROJECTS.length]);
+    const gallery = (rawP.gallery || []).filter(Boolean);
+    const quote = fmt(p.testimonial || '');
+    const procHint = tr('case.processHint');
+    const liveHint = tr('case.liveHint');
+
+    caseEl.innerHTML = `
+      <div class="case-top">
+        <a href="#/trabalhos" class="btn btn--ghost btn--sm" data-cursor="@cursor.back">${tr('case.back')}</a>
+        <span class="mono small muted">${tr('case.counter', { n: pad(idx + 1), total: pad(PROJECTS.length) })}</span>
+      </div>
+
+      <header class="case-head">
+        <div class="case-tags">
+          <span class="chip chip--accent">${p.year}</span>
+          <span class="chip">${tr('work.cats.' + p.category)}</span>
+          <span class="chip">${p.client}</span>
+        </div>
+        <h1 class="case-title display">${p.name}</h1>
+        <p class="case-tagline">${p.tagline}</p>
+        <p class="case-summary">${fmt(p.summary)}</p>
+        ${rawP.link
+          ? `<a class="btn btn--accent btn--sm case-live" href="${esc(rawP.link)}" target="_blank" rel="noopener noreferrer" data-cursor="@cursor.open">${tr('case.live')} ↗</a>`
+          : (liveHint ? `<p class="case-live">${liveHint}</p>` : '')}
+      </header>
+
+      <div class="case-hero media">${cover(rawP)}</div>
+
+      <div class="case-grid">
+        <aside class="case-aside">
+          <dl>
+            <div><dt>${tr('case.client')}</dt><dd>${p.client}</dd></div>
+            <div><dt>${tr('case.role')}</dt><dd>${p.role}</dd></div>
+            <div><dt>${tr('case.year')}</dt><dd>${p.year}</dd></div>
+            <div><dt>${tr('case.deliverables')}</dt><dd><ul class="tag-list">${(p.deliverables || []).map(d => `<li>${d}</li>`).join('')}</ul></dd></div>
+          </dl>
+        </aside>
+
+        <div class="case-main">
+          <section><h2 class="case-label">${tr('case.challenge')}</h2><p class="case-text">${fmt(p.challenge)}</p></section>
+          <section><h2 class="case-label">${tr('case.solution')}</h2><p class="case-text">${fmt(p.solution)}</p></section>
+
+          <section class="palette">
+            <div class="palette__head"><span>${tr('case.palette')}</span><span class="palette__copied" aria-live="polite">${tr('case.copied')}</span></div>
+            <div class="palette__grid">
+              ${(rawP.palette || []).map(hex => `<button type="button" class="swatch" data-copy-hex="${hex}" data-cursor="@cursor.copy" style="background:${hex}"><span>${hex}</span></button>`).join('')}
+            </div>
+          </section>
+
+          <section><h2 class="case-label">${tr('case.results')}</h2>
+            <div class="results">${(p.results || []).map(r => `<div class="result">${fmt(r)}</div>`).join('')}</div>
+          </section>
+
+          ${quote ? `<section><h2 class="case-label">${tr('case.quote')}</h2><blockquote class="quote">${quote}</blockquote></section>` : ''}
+
+          ${gallery.length
+            ? `<section><h2 class="case-label">${tr('case.process')}</h2><div class="gallery">${gallery.map(src => `<img src="${esc(src)}" alt="${esc(strip(p.name))}" loading="lazy" decoding="async">`).join('')}</div></section>`
+            : (procHint ? `<section><h2 class="case-label">${tr('case.process')}</h2><p class="case-text">${procHint}</p></section>` : '')}
+        </div>
+      </div>
+
+      <a class="case-next" href="#/trabalhos/${next.slug}" data-case-link="${next.slug}" data-cursor="@cursor.next">
+        <div><span class="kicker">${tr('case.next')}</span><p class="case-next__title display">${next.name}</p></div>
+        <span class="case-next__arrow" aria-hidden="true">→</span>
+      </a>`;
+    return true;
+  }
+  caseEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-copy-hex]');
+    if (!b) return;
+    copyText(b.dataset.copyHex);
+    const fb = $('.palette__copied', caseEl);
+    if (fb) { fb.classList.add('is-visible'); clearTimeout(fb._t); fb._t = setTimeout(() => fb.classList.remove('is-visible'), 1800); }
+  });
+
+  /* 7. LABORATÓRIO (só anima com a aba aberta e o experimento na tela) ------ */
+  const labActive = () => current && current.key === 'laboratorio';
+
+  $$('#lab-filters [data-lab-filter]').forEach(btn => btn.addEventListener('click', () => {
+    const cat = btn.dataset.labFilter;
+    $$('#lab-filters [data-lab-filter]').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    $$('.lab-card').forEach(card => { card.hidden = !(cat === 'all' || card.dataset.labCat === cat); });
+    requestAnimationFrame(() => { sizeCanvasesFor('laboratorio'); wake(); });
+  }));
+
+  // EXP 01 — tipografia cinética
+  const kinStage = $('#kin-stage'), kinInput = $('#kin-input'), kinOut = $('#kin-output');
+  const kinSpeed = $('#kin-speed'), kinAmp = $('#kin-amp'), kinSkew = $('#kin-skew');
+  let kinSpans = [], kin = { sp: 0, amp: 0, sk: 0 };
+  function readKin() {
+    kin = { sp: +kinSpeed.value / 35, amp: (+kinAmp.value / 100) * 28, sk: (+kinSkew.value / 100) * 22 };
+  }
+  function buildKin() {
+    const text = (kinInput.value.trim() || 'MOVIMENTO').toUpperCase();
+    const frag = document.createDocumentFragment();
+    kinSpans = Array.from(text).map(ch => {
+      const s = document.createElement('span');
+      s.textContent = ch === ' ' ? '\u00A0' : ch;
+      frag.appendChild(s);
+      return s;
+    });
+    kinOut.replaceChildren(frag);
+    wake();
+  }
+  readKin(); buildKin();
+  kinInput.addEventListener('input', buildKin);
+  [kinSpeed, kinAmp, kinSkew].forEach(el => el.addEventListener('input', () => { readKin(); wake(); }));
+  watch(kinStage);
+  tasks.add(t => {
+    if (!labActive() || !visible(kinStage) || reduceMotion) return false;
+    for (let i = 0; i < kinSpans.length; i++) {
+      const y = Math.sin(t * 1.32 * kin.sp + i * 0.55) * kin.amp;
+      const sk = Math.cos(t * 1.32 * kin.sp + i * 0.45) * kin.sk;
+      kinSpans[i].style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) skewX(${sk.toFixed(1)}deg)`;
+    }
+    return true;
+  });
+
+  // EXP 02 — malha harmônica
+  const harmCanvas = $('#harm-canvas'), harmCtx = harmCanvas.getContext('2d');
+  const HARM = [
+    { cols: ['#9fd0f5', '#4f84ad', '#f2efe9'], freq: 0.016 },
+    { cols: ['#f2efe9', '#6f6f6f', '#9fd0f5'], freq: 0.024 },
+    { cols: ['#9fd0f5', '#f2efe9', '#2f5677'], freq: 0.011 }
+  ];
+  let harmIdx = 0, harmMouseY = 0.5, harmSeed = 104;
+  function harmLabels() {
+    $('#harm-name').textContent = strip(arr('lab.palettes')[harmIdx] || '');
+    $('#harm-seed').textContent = `${plain('lab.seed')} #${harmSeed}`;
+  }
+  function cycleHarm() {
+    harmIdx = (harmIdx + 1) % HARM.length;
+    harmSeed = Math.floor(100 + Math.random() * 899);
+    harmLabels();
+    wake();
+  }
+  harmCanvas.addEventListener('pointermove', e => {
+    const r = harmCanvas.getBoundingClientRect();
+    harmMouseY = (e.clientY - r.top) / Math.max(1, r.height);
+  }, { passive: true });
+  harmCanvas.addEventListener('click', cycleHarm);
+  $('#harm-btn').addEventListener('click', cycleHarm);
+  watch(harmCanvas);
+  function drawHarm(t) {
+    const w = harmCanvas.width, h = harmCanvas.height, s = harmCanvas._scale || 1;
+    if (!w) return;
+    const pal = HARM[harmIdx], cw = w / s, ch = h / s;
+    harmCtx.setTransform(s, 0, 0, s, 0, 0);
+    harmCtx.fillStyle = '#121212';
+    harmCtx.fillRect(0, 0, cw, ch);
+    for (let l = 0; l < 15; l++) {
+      harmCtx.beginPath();
+      harmCtx.strokeStyle = pal.cols[l % pal.cols.length];
+      harmCtx.lineWidth = l % 3 === 0 ? 2 : 1;
+      harmCtx.globalAlpha = 0.3 + (l / 15) * 0.7;
+      for (let x = 0; x <= cw; x += 10) {
+        const wave = Math.sin(x * pal.freq + t * 2 + l * 0.35) * (16 + harmMouseY * 26);
+        const y = ch * 0.2 + (l / 15) * (ch * 0.6) + wave;
+        if (x === 0) harmCtx.moveTo(x, y); else harmCtx.lineTo(x, y);
+      }
+      harmCtx.stroke();
+    }
+    harmCtx.globalAlpha = 1;
+  }
+  tasks.add(t => {
+    if (!labActive() || !visible(harmCanvas)) return false;
+    drawHarm(reduceMotion ? 0 : t);
+    return !reduceMotion;
+  });
+
+  // EXP 03 — física elástica
+  const sprCanvas = $('#spring-canvas'), sprCtx = sprCanvas.getContext('2d');
+  const sprK = $('#spring-k'), sprF = $('#spring-f');
+  let nodeX = -1, nodeY = -1, velX = 12, velY = -8, dragNode = false, labPull = 'PUXE';
+  sprCanvas.addEventListener('pointerdown', e => {
+    dragNode = true;
+    sprCanvas.setPointerCapture(e.pointerId);
+    const r = sprCanvas.getBoundingClientRect();
+    nodeX = e.clientX - r.left; nodeY = e.clientY - r.top;
+    velX = velY = 0;
+    wake();
+  });
+  sprCanvas.addEventListener('pointermove', e => {
+    if (!dragNode) return;
+    const r = sprCanvas.getBoundingClientRect();
+    nodeX = e.clientX - r.left; nodeY = e.clientY - r.top;
+  });
+  const releaseNode = () => { dragNode = false; wake(); };
+  sprCanvas.addEventListener('pointerup', releaseNode);
+  sprCanvas.addEventListener('pointercancel', releaseNode);
+  $('#spring-throw').addEventListener('click', () => {
+    velX = (Math.random() > 0.5 ? 1 : -1) * 26;
+    velY = (Math.random() - 0.5) * 28;
+    wake();
+  });
+  [sprK, sprF].forEach(el => el.addEventListener('input', wake));
+  watch(sprCanvas);
+  tasks.add(() => {
+    if (!labActive() || !visible(sprCanvas) || !sprCanvas.width) return false;
+    const s = sprCanvas._scale || 1, w = sprCanvas.width / s, h = sprCanvas.height / s;
+    const ax = w * 0.5, ay = h * 0.5;
+    if (nodeX < 0) { nodeX = w * 0.65; nodeY = h * 0.5; }
+    if (!dragNode) {
+      const k = +sprK.value * 0.008, fr = +sprF.value * 0.01;
+      velX = (velX + (ax - nodeX) * k) * fr;
+      velY = (velY + (ay - nodeY) * k) * fr;
+      nodeX += velX; nodeY += velY;
+    }
+    sprCtx.setTransform(s, 0, 0, s, 0, 0);
+    sprCtx.fillStyle = '#121212';
+    sprCtx.fillRect(0, 0, w, h);
+    sprCtx.beginPath();
+    sprCtx.strokeStyle = 'rgba(159, 208, 245, 0.75)';
+    sprCtx.lineWidth = 2.5;
+    const steps = 14;
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps;
+      const perp = (i === 0 || i === steps) ? 0 : (i % 2 === 0 ? 9 : -9);
+      sprCtx.lineTo(ax + (nodeX - ax) * p + perp, ay + (nodeY - ay) * p - perp);
+    }
+    sprCtx.stroke();
+    sprCtx.fillStyle = '#f2efe9';
+    sprCtx.beginPath(); sprCtx.arc(ax, ay, 6, 0, Math.PI * 2); sprCtx.fill();
+    sprCtx.fillStyle = '#9fd0f5';
+    sprCtx.beginPath(); sprCtx.arc(nodeX, nodeY, 24, 0, Math.PI * 2); sprCtx.fill();
+    sprCtx.fillStyle = '#0e1a24';
+    sprCtx.font = '600 10px "JetBrains Mono", monospace';
+    sprCtx.textAlign = 'center';
+    sprCtx.fillText(labPull, nodeX, nodeY + 3);
+    return dragNode || Math.abs(velX) + Math.abs(velY) > 0.02 || Math.abs(nodeX - ax) + Math.abs(nodeY - ay) > 0.5;
+  });
+
+  // EXP 04 — pôster 3D
+  const poster = $('#poster'), posterArt = $('#poster-art'), posterGlare = $('#poster-glare');
+  const POSTERS = [
+    { bg: '#9fd0f5', c1: '#1a1a1a', c2: '#f2efe9' },
+    { bg: '#1a1a1a', c1: '#f2efe9', c2: '#9fd0f5' },
+    { bg: '#f2efe9', c1: '#2f5677', c2: '#1a1a1a' }
+  ];
+  let pIdx = 0;
+  function drawPoster() {
+    const v = POSTERS[pIdx];
+    $('#poster-name').textContent = strip(arr('lab.posters')[pIdx] || '');
+    posterArt.innerHTML = `
+      <svg viewBox="0 0 270 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="270" height="240" fill="${v.bg}"/>
+        <path d="M35 190 A 95 95 0 0 1 235 190 Z" fill="${v.c1}"/>
+        <circle cx="135" cy="90" r="36" fill="${v.c2}"/>
+        <text x="22" y="34" fill="${v.c1}" font-family="JetBrains Mono" font-size="10">BR // MODERNISMO</text>
+        <text x="22" y="222" fill="${v.c2}" font-family="Syne" font-weight="800" font-size="18">FORMA PURA</text>
+      </svg>`;
+  }
+  let tiltQueued = false, tiltX = 0.5, tiltY = 0.5;
+  poster.addEventListener('pointermove', e => {
+    if (reduceMotion) return;
+    const r = poster.getBoundingClientRect();
+    tiltX = (e.clientX - r.left) / r.width;
+    tiltY = (e.clientY - r.top) / r.height;
+    if (tiltQueued) return;
+    tiltQueued = true;
+    requestAnimationFrame(() => {
+      tiltQueued = false;
+      poster.style.transform = `rotateX(${((0.5 - tiltY) * 26).toFixed(1)}deg) rotateY(${((tiltX - 0.5) * 26).toFixed(1)}deg) scale(1.03)`;
+      posterGlare.style.opacity = '1';
+      posterGlare.style.background = `radial-gradient(circle at ${(tiltX * 100).toFixed(0)}% ${(tiltY * 100).toFixed(0)}%, rgba(255,255,255,.45), transparent 65%)`;
+    });
+  });
+  poster.addEventListener('pointerleave', () => { poster.style.transform = ''; posterGlare.style.opacity = '0'; });
+  const nextPoster = () => { pIdx = (pIdx + 1) % POSTERS.length; drawPoster(); };
+  poster.addEventListener('click', nextPoster);
+  poster.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextPoster(); } });
+  $('#poster-btn').addEventListener('click', nextPoster);
+
+  function renderLabTexts() {
+    harmLabels();
+    drawPoster();
+    labPull = plain('lab.pull');
+    wake();
+  }
+
+  /* 8. SOBRE ---------------------------------------------------------------- */
+  const POLAROID_ART = [
+    `<svg viewBox="0 0 300 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="280" fill="#2a2a2a"/><rect x="40" y="60" width="150" height="105" rx="8" fill="#111"/><rect x="50" y="70" width="130" height="80" fill="#9fd0f5"/><circle cx="230" cy="145" r="28" fill="#f2efe9"/><circle cx="230" cy="145" r="18" fill="#3b2a20"/><rect x="30" y="190" width="240" height="12" rx="6" fill="#3d3d3d"/></svg>`,
+    `<svg viewBox="0 0 300 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="280" fill="#9fd0f5"/><rect x="45" y="35" width="210" height="210" rx="8" fill="#f2efe9"/><path d="M75 95 H215 M75 135 H185 M75 175 Q140 140 215 195" stroke="#1a1a1a" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,
+    `<svg viewBox="0 0 300 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="280" fill="#2f5677"/><circle cx="220" cy="70" r="36" fill="#f2efe9"/><rect x="35" y="110" width="85" height="170" fill="#1a1a1a"/><rect x="135" y="80" width="115" height="200" fill="#d9d4ca"/></svg>`,
+    `<svg viewBox="0 0 300 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="280" fill="#1a1a1a"/><circle cx="150" cy="140" r="88" fill="#9fd0f5"/><circle cx="150" cy="140" r="32" fill="#f2efe9"/><circle cx="150" cy="140" r="8" fill="#1a1a1a"/></svg>`
+  ];
+  let polIdx = 0;
+  function renderPolaroid() {
+    const caps = arr('about.polaroids');
+    const n = Math.max(caps.length, 1);
+    polIdx %= n;
+    const img = (SITE.aboutPhotos || [])[polIdx];
+    $('#polaroid-art').innerHTML = img
+      ? `<img src="${esc(img)}" alt="${esc(strip(caps[polIdx] || ''))}" loading="lazy" decoding="async">`
+      : POLAROID_ART[polIdx % POLAROID_ART.length];
+    $('#polaroid-cap').textContent = `${pad(polIdx + 1)}/${pad(n)} · ${strip(caps[polIdx] || '')}`;
+  }
+  const polStack = $('#polaroid-stack');
+  const nextPolaroid = () => { polIdx += 1; renderPolaroid(); };
+  polStack.addEventListener('click', nextPolaroid);
+  polStack.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextPolaroid(); } });
+
+  // Mesa de objetos arrastáveis
+  const desk = $('#desk'), deskNote = $('#desk-note'), stickers = $$('.sticker', desk);
+  let zTop = 20;
+  function showStory(i) {
+    const s = arr('about.stickers')[i];
+    if (s) deskNote.innerHTML = fmt(s.story);
+  }
+  function renderStickers() {
+    const list = arr('about.stickers');
+    stickers.forEach(st => {
+      const i = +st.dataset.sticker, item = list[i] || {};
+      const lab = $('[data-sticker-label]', st);
+      if (lab) lab.textContent = strip(item.label || '');
+      st.setAttribute('aria-label', strip(item.label || ''));
+    });
+  }
+  stickers.forEach(st => {
+    const i = +st.dataset.sticker;
+    const rot = parseFloat(st.dataset.r || '0');
+    let dragging = false, sx = 0, sy = 0, baseL = 0, baseT = 0, dx = 0, dy = 0, bw = 0, bh = 0, queued = false;
+    st.tabIndex = 0;
+    st.setAttribute('role', 'button');
+    if (finePointer) st.addEventListener('mouseenter', () => showStory(i));
+    st.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showStory(i); } });
+    st.addEventListener('pointerdown', e => {
+      dragging = true;
+      st.style.zIndex = ++zTop;
+      st.style.transition = 'none';
+      st.classList.add('is-dragging');
+      st.setPointerCapture(e.pointerId);
+      showStory(i);
+      baseL = st.offsetLeft; baseT = st.offsetTop;
+      bw = desk.clientWidth; bh = desk.clientHeight;
+      sx = e.clientX; sy = e.clientY; dx = dy = 0;
+      st.style.transform = `scale(1.07) rotate(${rot}deg)`;
+    });
+    st.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const nx = Math.max(6, Math.min(bw - st.offsetWidth - 6, baseL + (e.clientX - sx)));
+      const ny = Math.max(6, Math.min(bh - st.offsetHeight - 60, baseT + (e.clientY - sy)));
+      dx = nx - baseL; dy = ny - baseT;
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        if (dragging) st.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.07) rotate(${rot}deg)`;
+      });
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      st.classList.remove('is-dragging');
+      st.style.left = `${((baseL + dx) / bw) * 100}%`;
+      st.style.top = `${((baseT + dy) / bh) * 100}%`;
+      st.style.transform = `rotate(${rot}deg)`;
+    };
+    st.addEventListener('pointerup', endDrag);
+    st.addEventListener('pointercancel', endDrag);
+  });
+  $('#desk-reset').addEventListener('click', () => {
+    stickers.forEach(st => {
+      st.style.transition = reduceMotion ? 'none' : 'left .45s cubic-bezier(.34,1.56,.64,1), top .45s cubic-bezier(.34,1.56,.64,1), transform .45s cubic-bezier(.34,1.56,.64,1)';
+      st.style.left = `${st.dataset.x}%`;
+      st.style.top = `${st.dataset.y}%`;
+      st.style.transform = `rotate(${st.dataset.r}deg)`;
+      setTimeout(() => { st.style.transition = ''; }, 480);
+    });
+    deskNote.innerHTML = tr('about.organized');
+  });
+
+  function renderAboutLists() {
+    $('#about-chips').innerHTML = arr('about.chips').map(c => `<span>${fmt(c)}</span>`).join('');
+
+    $('#now-grid').innerHTML = arr('about.now').map((n, i) => `
+      <div class="info-card">
+        <div class="info-card__label"><span>${n.label}</span>${i === 0 ? '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}</div>
+        <div><p class="info-card__title">${fmt(n.title)}</p><p class="info-card__meta">${fmt(n.meta)}</p></div>
+      </div>`).join('');
+
+    $('#principles-grid').innerHTML = arr('about.principles').map(p => `
+      <div class="principle">
+        <span class="principle__num">${p.tag}</span>
+        <h3>${fmt(p.title)}</h3>
+        <p>${fmt(p.desc)}</p>
+      </div>`).join('');
+
+    $('#exp-list').innerHTML = arr('about.experience').map(e => `
+      <li>
+        <div>
+          <p class="timeline__role">${e.role}</p>
+          <p class="timeline__org">${fmt(e.org)}</p>
+          ${fmt(e.desc) ? `<p class="timeline__desc">${fmt(e.desc)}</p>` : ''}
+        </div>
+        <span class="timeline__date">${e.period}</span>
+      </li>`).join('');
+
+    const mini = list => list.map(x => `
+      <div class="mini-card">
+        <div><strong>${x.title}</strong><span>${fmt(x.meta)}</span></div>
+        ${x.year ? `<span class="mono">${x.year}</span>` : ''}
+      </div>`).join('');
+    $('#edu-list').innerHTML = mini(arr('about.education'));
+    $('#awards-list').innerHTML = mini(arr('about.awards'));
+
+    $('#cv-link').innerHTML = SITE.cvUrl
+      ? `<a class="btn btn--ghost btn--sm" href="${esc(SITE.cvUrl)}" target="_blank" rel="noopener noreferrer" data-cursor="@cursor.open">${tr('about.cv')}</a>`
+      : tr('about.cvHint');
+  }
+
+  /* 9. CONTATO -------------------------------------------------------------- */
+  $$('[data-copy-email]').forEach(btn => btn.addEventListener('click', () => {
+    copyText(SITE.email || '');
+    const st = $('[data-copy-status]', btn);
+    if (!st) return;
+    st.textContent = plain('contact.copied');
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { st.innerHTML = tr('contact.copy'); }, 2400);
+  }));
+
+  $$('.pill-opt[data-scope]').forEach(pill => pill.addEventListener('click', () => {
+    const on = !pill.classList.contains('is-on');
+    pill.classList.toggle('is-on', on);
+    pill.setAttribute('aria-pressed', on);
+  }));
+  $$('.pill-opt[data-timeline]').forEach(pill => pill.addEventListener('click', () => {
+    $$('.pill-opt[data-timeline]').forEach(p => {
+      const on = p === pill;
+      p.classList.toggle('is-on', on);
+      p.setAttribute('aria-pressed', on);
+    });
+  }));
+
+  $('#brief').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#f-name').value.trim(), email = $('#f-email').value.trim(), msg = $('#f-msg').value.trim();
+    const L = k => plain('contact.mailLabels.' + k);
+    const scopes = $$('.pill-opt[data-scope].is-on').map(b => plain('contact.scopes.' + b.dataset.scope));
+    const tl = $('.pill-opt[data-timeline].is-on');
+    const timeline = tl ? plain('contact.timelines.' + tl.dataset.timeline) : '';
+    const body = `${L('name')}: ${name}\n${L('email')}: ${email}\n${L('scope')}: ${scopes.join(', ') || L('general')}\n${L('timeline')}: ${timeline}\n\n${msg}`;
+    window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent(plain('contact.mailSubject', { name }))}&body=${encodeURIComponent(body)}`;
+    $('#brief-ok-title').textContent = plain('contact.okTitle', { name });
+    $('#brief-ok-meta').textContent = plain('contact.okMeta', { email: SITE.email });
+    $('#brief-ok').hidden = false;
+  });
+
+  /* 10. RODAPÉ -------------------------------------------------------------- */
+  function renderSocials() {
+    const list = SITE.socials || [];
+    const attrs = s => (s.url && s.url !== '#')
+      ? `href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"`
+      : 'href="#" data-placeholder-link';
+    $$('[data-socials="pills"]').forEach(el => {
+      el.innerHTML = list.map(s => `<a ${attrs(s)} data-cursor="@cursor.open">${esc(s.label)} ↗</a>`).join('');
+    });
+    $$('[data-socials="list"]').forEach(el => {
+      el.innerHTML = list.map(s => `<li><a ${attrs(s)} data-cursor="@cursor.open">${esc(s.label)} <small>${esc(s.handle || '')}</small></a></li>`).join('');
+    });
+  }
+
+  const clockEls = $$('[data-clock]');
+  let clockFmt = null;
+  try {
+    clockFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: SITE.timezone || 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  } catch (e) {}
+  function tickClock() {
+    if (document.hidden) return;
+    const s = clockFmt ? clockFmt.format(new Date()) : new Date().toTimeString().slice(0, 8);
+    clockEls.forEach(el => { el.textContent = el.dataset.clock === 'short' ? s.slice(0, 5) : s; });
+  }
+
+  $('#to-top').addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
+
+  /* 11. CANVAS DO HERO (baixa resolução; só anima com o Início na tela) ----- */
+  const heroCanvas = $('#hero-canvas'), heroCtx = heroCanvas.getContext('2d');
+  let heroBoost = 0, gIdx = 0;
+  const GLYPHS = ['✦', '✺', '❖', '✹'];
+  $('#hero-spin').addEventListener('click', () => {
+    heroBoost = 1.2;
+    gIdx = (gIdx + 1) % GLYPHS.length;
+    const g = $('#hero-glyph');
+    g.textContent = GLYPHS[gIdx];
+    g.style.transform = `rotate(${gIdx * 90}deg)`;
+    wake();
+  });
+  watch(heroCanvas);
+  function drawHero(t) {
+    const w = heroCanvas.width, h = heroCanvas.height;
+    if (!w) return;
+    heroCtx.clearRect(0, 0, w, h);
+    heroBoost *= 0.96;
+    const orbs = [
+      { x: 0.28 + Math.sin(t * 0.7) * 0.12, y: 0.38 + Math.cos(t * 0.5) * 0.1, c: 'rgba(159, 208, 245, 0.16)' },
+      { x: 0.72 + Math.cos(t * 0.6) * 0.12, y: 0.45 + Math.sin(t * 0.8) * 0.1, c: 'rgba(63, 109, 146, 0.24)' },
+      { x: 0.50 + Math.sin(t * 0.9) * 0.15, y: 0.70 + Math.cos(t * 0.7) * 0.1, c: 'rgba(242, 239, 233, 0.06)' }
+    ];
+    const rad = Math.max(w, h) * (0.36 + heroBoost * 0.12);
+    orbs.forEach(o => {
+      const g = heroCtx.createRadialGradient(o.x * w, o.y * h, 0, o.x * w, o.y * h, rad);
+      g.addColorStop(0, o.c);
+      g.addColorStop(1, 'rgba(26, 26, 26, 0)');
+      heroCtx.fillStyle = g;
+      heroCtx.fillRect(0, 0, w, h);
+    });
+  }
+  tasks.add(t => {
+    if (!current || current.key !== 'inicio' || !visible(heroCanvas)) return false;
+    drawHero(reduceMotion ? 0 : t * 1.32);
+    return !reduceMotion;
+  });
+
+  function sizeCanvas(c, scale) {
+    if (!c || !c.parentElement) return;
+    const r = c.parentElement.getBoundingClientRect();
+    if (!r.width) return;
+    const W = Math.max(1, Math.floor(r.width * scale)), H = Math.max(1, Math.floor(r.height * scale));
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    c._scale = scale;
+  }
+  function sizeCanvasesFor(key) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (key === 'inicio') { sizeCanvas(heroCanvas, 0.35); if (reduceMotion) drawHero(0); }
+    if (key === 'laboratorio') { sizeCanvas(harmCanvas, dpr); sizeCanvas(sprCanvas, dpr); }
+  }
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (current) { sizeCanvasesFor(current.key); updateNav(current.key); updateStack(); }
+      wake();
+    }, 120);
+  });
+
+  /* 12. INICIALIZAÇÃO ------------------------------------------------------- */
+  function renderAll() {
+    renderFeatured();
+    renderMarquee();
+    renderDisciplines();
+    renderWorkFilters();
+    renderWorks();
+    renderLabTexts();
+    renderPolaroid();
+    renderStickers();
+    renderAboutLists();
+    renderSocials();
+  }
+
+  setLang(state.lang);
+  go(location.hash || '#/inicio', { instant: true, push: false });
+  tickClock();
+  setInterval(tickClock, 1000);
+})();
 };
