@@ -1077,4 +1077,3 @@
   tickClock();
   setInterval(tickClock, 1000);
 })();
-};
