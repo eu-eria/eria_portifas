@@ -18,7 +18,7 @@ eria_portifas/                 ← raiz do repositório
     ├── js/
     │   ├── content.js         ← TODOS os textos, projetos, links e o Letterboxd (PT e EN)
     │   └── main.js            ← funcionamento (não precisa mexer)
-    ├── fonts/                 ← Bricolage Grotesque e Geist (licença OFL, já inclusas)
+    ├── fonts/                 ← Bricolage Grotesque, Fraunces e Geist (licença OFL, já inclusas)
     └── img/
         ├── favicon.svg        ← ícone da aba do navegador
         ├── og-cover.jpg       ← imagem que aparece ao compartilhar o link
@@ -75,7 +75,7 @@ Para trocar só um arquivo (por exemplo `content.js`), entre na pasta dele no Gi
 - **Letterboxd:** escreva seu usuário em `letterboxd.user`. O ingresso da aba Sobre passa a mostrar sozinho a sua última review. A busca usa serviços gratuitos que leem o RSS do Letterboxd; se eles falharem, aparece o filme que estiver em `letterboxd.fallback`.
 - **Projetos:** cada projeto tem `image` (capa) e `gallery` (a primeira imagem da galeria aparece como detalhe ao lado da capa). Campo vazio = arte provisória. Os que têm `featured: true` aparecem no Início.
 - **Formas no texto de apresentação:** em `intro.text` dá para usar `[[bola]]`, `[[quadrado]]`, `[[rabisco]]` e `[[estrela]]`.
-- **Destaques:** `<em>palavra</em>` deixa a palavra fina, condensada e azul.
+- **Destaques:** `<em>palavra</em>` troca a palavra para a fonte serifada (Fraunces).
 - **Cores:** variáveis no topo de `assets/css/style.css`.
 - **Nomes de arquivo:** o GitHub Pages diferencia maiúsculas de minúsculas. Use sempre minúsculas, sem espaços nem acentos.
 
@@ -85,4 +85,4 @@ Abra o `index.html` no navegador, ou use a extensão **Live Server** do VS Code.
 
 ## Licença
 
-Uso pessoal. Todo o conteúdo visual e textual pertence a Éria Alencar. As fontes Bricolage Grotesque e Geist são distribuídas sob a SIL Open Font License (arquivos em `assets/fonts/`).
+Uso pessoal. Todo o conteúdo visual e textual pertence a Éria Alencar. As fontes Bricolage Grotesque, Fraunces e Geist são distribuídas sob a SIL Open Font License (arquivos em `assets/fonts/`).

@@ -39,7 +39,7 @@
        ========================================================================= -->
   <script>
   (function () {
-    var VERSAO = '2026-12-08c';
+    var VERSAO = '2026-12-08d';
     var LUGARES = [
       { base: 'assets/', js: 'assets/js/', css: 'assets/css/', fonts: 'assets/fonts/' },
       { base: '',        js: 'js/',        css: 'css/',        fonts: 'fonts/' },
@@ -68,7 +68,9 @@
         face('Bricolage', 'bricolage-latin-ext.woff2', 'font-weight:200 800;font-stretch:75% 100%;', LX) +
         face('Geist', 'geist-latin.woff2', 'font-weight:100 900;', L) +
         face('Geist', 'geist-latin-ext.woff2', 'font-weight:100 900;', LX) +
-        face('Geist Mono', 'geist-mono-latin.woff2', 'font-weight:100 900;', '');
+        face('Geist Mono', 'geist-mono-latin.woff2', 'font-weight:100 900;', '') +
+        face('Fraunces', 'fraunces-latin.woff2', 'font-weight:100 900;', L) +
+        face('Fraunces', 'fraunces-latin-ext.woff2', 'font-weight:100 900;', LX);
       var st = document.createElement('style');
       st.textContent = css;
       document.head.appendChild(st);
@@ -116,8 +118,7 @@
 </head>
 <body>
 
-  <!-- Cursor: ponto + rastro de tinta + etiqueta -->
-  <canvas id="trail" aria-hidden="true"></canvas>
+  <!-- Cursor: mira fina + coordenadas -->
   <div id="cursor" aria-hidden="true"></div>
   <div id="cursor-tag" aria-hidden="true"></div>
 
@@ -126,18 +127,20 @@
 
   <!-- ===================== CABEÇALHO ===================== -->
   <header class="hd" id="hd">
-    <div class="hd__left">
+    <div class="hd__bar">
       <a href="#/inicio" class="hd__name" data-cursor="@nav.inicio">Éria Alencar</a>
+      <span class="hd__sep" aria-hidden="true"></span>
+      <nav class="hd__nav" data-i18n-aria="nav.label">
+        <a href="#/trabalhos" data-nav="trabalhos" data-i18n="nav.trabalhos"></a>
+        <a href="#/experimentos" data-nav="experimentos" data-i18n="nav.experimentos"></a>
+        <a href="#/sobre" data-nav="sobre" data-i18n="nav.sobre"></a>
+        <a href="#/contato" data-nav="contato" data-i18n="nav.contato"></a>
+      </nav>
+      <span class="hd__sep" aria-hidden="true"></span>
       <div class="hd__lang" role="group" data-i18n-aria="nav.lang">
         <button type="button" data-lang="pt">PT</button><span aria-hidden="true">/</span><button type="button" data-lang="en">EN</button>
       </div>
     </div>
-    <nav class="hd__nav" data-i18n-aria="nav.label">
-      <a href="#/trabalhos" data-nav="trabalhos"><sup>01</sup><span data-i18n="nav.trabalhos"></span></a>
-      <a href="#/experimentos" data-nav="experimentos"><sup>02</sup><span data-i18n="nav.experimentos"></span></a>
-      <a href="#/sobre" data-nav="sobre"><sup>03</sup><span data-i18n="nav.sobre"></span></a>
-      <a href="#/contato" data-nav="contato"><sup>04</sup><span data-i18n="nav.contato"></span></a>
-    </nav>
     <button type="button" class="hd__menu" id="menu-btn" aria-expanded="false" aria-controls="menu" data-i18n="nav.menu"></button>
   </header>
 
@@ -160,24 +163,23 @@
     <!-- ===================== INÍCIO ===================== -->
     <section id="view-inicio" class="view">
       <div class="hero" id="hero">
-        <h1 class="hero__title" id="hero-title">
-          <span class="hero__line" data-i18n="hero.l1" data-flex></span>
-          <span class="hero__line hero__line--2" data-i18n="hero.l2" data-flex></span>
-        </h1>
-        <canvas id="blob" class="hero__blob" aria-hidden="true"></canvas>
-        <div class="hero__foot">
-          <p class="hero__role" data-i18n="hero.role"></p>
+        <!-- Objeto interativo: retícula de pontos que muda de forma -->
+        <div class="hero__stage" id="dots-stage" data-cursor="@cursor.shape">
+          <canvas id="dots" aria-hidden="true"></canvas>
           <span class="hero__hint mono" data-i18n="hero.hint"></span>
-          <span class="hero__scroll mono"><span data-i18n="hero.scroll"></span> <span class="hero__arrow" aria-hidden="true">↓</span></span>
         </div>
+        <h1 class="hero__title" data-i18n="hero.title" data-flex></h1>
+        <p class="hero__sub" data-i18n="hero.sub"></p>
+        <span class="hero__down mono" aria-hidden="true">↓</span>
       </div>
 
       <div class="wrap intro">
+        <p class="kicker" data-i18n="intro.kicker"></p>
         <p class="intro__text" id="intro-text"></p>
       </div>
 
       <div class="wrap sel">
-        <p class="kicker" data-reveal><span data-i18n="home.selKicker"></span> <span class="mono muted" data-count="feat"></span></p>
+        <p class="kicker" data-reveal><span data-i18n="home.selKicker"></span> <span data-count="feat"></span></p>
         <div id="featured" class="comp"></div>
         <a href="#/trabalhos" class="big-link" data-reveal data-cursor="@cursor.enter"><span data-i18n="home.viewAll"></span> <sup class="mono" data-count="works"></sup> <span class="big-link__arrow" aria-hidden="true">→</span></a>
       </div>
@@ -239,7 +241,6 @@
             <p class="about__lead" data-i18n="about.lead" data-reveal></p>
             <p data-i18n="about.p1" data-reveal></p>
             <p data-i18n="about.p2" data-reveal></p>
-            <div class="inline-links" data-socials></div>
           </div>
         </div>
 
@@ -311,19 +312,20 @@
   </main>
 
   <!-- ===================== RODAPÉ ===================== -->
-  <footer class="ft">
-    <div class="wrap">
+  <footer class="ft" id="ft">
+    <!-- ✎ EDITAR: seu nome gigante em contorno, ao fundo do rodapé -->
+    <div class="ft__word" aria-hidden="true">Éria Alencar</div>
+    <div class="wrap ft__inner">
       <div class="ft__cta">
         <p class="kicker" data-i18n="footer.kicker"></p>
-        <a href="#/contato" class="ft__big" data-cursor="@nav.contato"><span data-i18n="footer.title" data-flex></span></a>
-        <button type="button" class="email email--sm" data-copy-email data-cursor="@cursor.copy">
+        <a href="#/contato" class="ft__big" data-cursor="@nav.contato" data-i18n="footer.title"></a>
+        <button type="button" class="email" data-copy-email data-cursor="@cursor.copy">
           <span data-email></span><span class="email__status mono" data-copy-status data-i18n="contact.copy"></span>
         </button>
       </div>
+      <div class="ft__social" data-socials="big"></div>
       <div class="ft__row mono">
-        <div class="inline-links" data-socials></div>
         <span data-i18n="footer.rights"></span>
-        <span class="muted" data-i18n="footer.colophon"></span>
         <!-- Bolhinha: a mascote que leva de volta ao topo -->
         <button type="button" class="buddy" id="to-top" data-cursor="@cursor.top" data-i18n-aria="footer.top">
           <span class="buddy__body"><span class="buddy__eye"><i></i></span><span class="buddy__eye"><i></i></span><span class="buddy__mouth"></span></span>
@@ -331,8 +333,6 @@
         </button>
       </div>
     </div>
-    <!-- ✎ EDITAR: seu nome em letras gigantes no fim da página -->
-    <div class="ft__word" aria-hidden="true" data-flex="down">Éria Alencar</div>
   </footer>
 </body>
 </html>
