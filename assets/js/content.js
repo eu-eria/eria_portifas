@@ -7,7 +7,8 @@
       Com SHOW_EDIT_HINTS = true eles aparecem destacados em azul no site.
       Substitua pelo seu texto (apague as chaves junto).
       Com SHOW_EDIT_HINTS = false, os marcadores que sobrarem somem do site.
-   3. Dentro dos textos pode usar <em>destaque</em>, <strong>negrito</strong> e <br>.
+   3. Dentro dos textos pode usar <em>destaque</em> (sai em azul, na fonte Fraunces),
+      <strong>negrito</strong> e <br>.
    4. No texto de apresentação (intro.text) dá para usar formas pequenas no meio
       das palavras: [[bola]], [[quadrado]], [[rabisco]] e [[estrela]].
    5. Imagens: coloque em assets/img/ e escreva o caminho no campo "image"
@@ -28,7 +29,8 @@ window.SITE = {
   socials: [
     { label: 'Instagram', url: '#' },
     { label: 'Behance',   url: '#' },
-    { label: 'LinkedIn',  url: '#' }
+    { label: 'LinkedIn',  url: '#' },
+    { label: 'GitHub',    url: 'https://github.com/eriadesign' }
   ],
 
   /* LETTERBOXD — o ingresso da aba Sobre
@@ -54,161 +56,95 @@ window.SITE = {
    PROJETOS — os que têm featured: true aparecem no Início.
    category: 'product' (Produto Digital) | 'brand' (Identidade) | 'web' (Web & Motion)
    "gallery": a primeira imagem aparece como detalhe ao lado da capa.
+   Para acrescentar um projeto, copie um bloco { ... } inteiro e troque os textos.
    ----------------------------------------------------------------------------- */
-const Q_PT = '{{✎ Depoimento curto do cliente: "frase", Nome — cargo.}}';
-const Q_EN = '{{✎ Short client quote: "sentence", Name — role.}}';
-
 window.PROJECTS = [
   {
-    slug: 'nexo-finance', featured: true, year: '2026', category: 'product',
-    image: '',   // ✎ capa
-    gallery: [], // ✎ imagens do processo: ['assets/img/projetos/nexo-01.jpg', ...]
-    link: '',    // ✎ link do projeto no ar (opcional)
-    palette: ['#161514', '#D94E34', '#FAF8F3', '#4A5D4E'],
+    slug: 'private-day-2027', featured: true, year: '2026', category: 'web',
+    image: 'assets/img/projetos/private-day-2027-capa.jpg',
+    gallery: [
+      'assets/img/projetos/private-day-2027-noite.jpg',
+      'assets/img/projetos/private-day-2027-ingresso.jpg',
+      'assets/img/projetos/private-day-2027-isopor.jpg',
+      'assets/img/projetos/private-day-2027-topo.jpg'
+    ],
+    link: 'https://privateday.auvp.com.br/',
+    palette: ['#281a16', '#758c39', '#88bddd', '#fee7d8', '#ffa737', '#fc5447'],
     pt: {
-      name: 'Nexo Finance', tagline: 'Banco digital para criadores',
-      client: 'Nexo Tecnologia S.A.', role: 'Lead Product Designer & Motion UI',
-      deliverables: ['App iOS & Android', 'Design system (180 componentes)', 'Protótipos interativos'],
-      summary: 'Redesenho completo da experiência bancária mobile: gestão de receitas autorais, divisão automática de impostos e gráficos táteis.',
-      challenge: 'Profissionais independentes achavam os aplicativos financeiros tradicionais intimidadores e cheios de jargão contábil, o que causava abandono no fluxo de planejamento mensal.',
-      solution: 'Trocamos tabelas densas por cartões modulares de fluxo de caixa, com feedback elástico imediato e uma paleta calorosa que reduz a ansiedade financeira. {{✎ Conte uma decisão de design específica e por que ela funcionou.}}',
-      results: ['+42% de retenção no 3º mês de uso', 'Nota 4,9 na App Store com 18 mil avaliações', 'Tempo de emissão de cobrança 60% menor'],
-      testimonial: Q_PT
+      name: 'Private Day 2027', tagline: 'Um ingresso, dois mundos',
+      client: 'AUVP', role: 'Design e código da landing page',
+      deliverables: ['Landing page', 'Sistema de adesivos Brasilidades', 'Interações (sol e isopor)'],
+      summary: 'Landing da edição 2027 do Private Day, o maior encontro anual da comunidade AUVP, em Goiânia: palestras de dia e uma festa com o tema Brasilidades à noite.',
+      challenge: 'Vender, num ingresso só, duas experiências quase opostas: dois dias de conteúdo sobre mercado financeiro e uma festa temática com a cara do Brasil.',
+      solution: 'A página foi dividida em dois mundos. As palestras ficam no preto e branco, com Anek Latin e linhas finas. A festa ganha a paleta Brasilidades (mato, mar, areia, canário, caju e cacau), títulos de cartaz e elementos regionais em forma de adesivo. No topo, o sol abre a versão colorida da página; mais abaixo, um isopor que abre ao clique mostra o que está incluso. Feita em HTML, CSS e JS puros, com Tailwind, e publicada a partir de um build só.',
+      results: ['{{✎ Um resultado: ingressos vendidos, lote esgotado, conversão…}}'],
+      testimonial: ''
     },
     en: {
-      name: 'Nexo Finance', tagline: 'A digital bank for creators',
-      client: 'Nexo Tecnologia S.A.', role: 'Lead Product Designer & Motion UI',
-      deliverables: ['iOS & Android app', 'Design system (180 components)', 'Interactive prototypes'],
-      summary: 'A full redesign of the mobile banking experience: creator income management, automatic tax splitting and tactile charts.',
-      challenge: 'Independent professionals found traditional finance apps intimidating and full of accounting jargon, which led to drop-off in the monthly planning flow.',
-      solution: 'We replaced dense tables with modular cash-flow cards, instant elastic feedback and a warm palette that eases financial anxiety. {{✎ Describe one specific design decision and why it worked.}}',
-      results: ['+42% retention by month 3', '4.9 App Store rating from 18k reviews', 'Invoice creation time cut by 60%'],
-      testimonial: Q_EN
+      name: 'Private Day 2027', tagline: 'One ticket, two worlds',
+      client: 'AUVP', role: 'Landing page design and code',
+      deliverables: ['Landing page', 'Brasilidades sticker system', 'Interactions (sun and cooler)'],
+      summary: 'Landing page for the 2027 Private Day, the AUVP community\'s biggest yearly gathering, in Goiânia: talks by day and a Brazilian-themed party by night.',
+      challenge: 'Sell two almost opposite experiences with a single ticket: two days of talks about the financial market and a party themed around Brazilian culture.',
+      solution: 'The page is split into two worlds. The talks live in black and white, with Anek Latin and thin rules. The party gets the Brasilidades palette, poster-style titles and regional elements as stickers. At the top, the sun opens the colour version of the page; further down, a cooler that opens on click shows what is included. Built in plain HTML, CSS and JS, with Tailwind, and deployed from a single build.',
+      results: ['{{✎ One result: tickets sold, sold-out batch, conversion…}}'],
+      testimonial: ''
     }
   },
   {
-    slug: 'editora-bruma', featured: true, year: '2025', category: 'brand',
-    image: '', gallery: [], link: '',
-    palette: ['#F5F2EB', '#D94E34', '#161514', '#D49B35'],
+    slug: 'private-day-2026', featured: true, year: '2026', category: 'web',
+    image: 'assets/img/projetos/private-day-2026-capa.jpg',
+    gallery: [
+      'assets/img/projetos/private-day-2026-ingressos.jpg',
+      'assets/img/projetos/private-day-2026-topo.jpg',
+      'assets/img/projetos/private-day-2026-palco.jpg'
+    ],
+    link: 'https://eriadesign.github.io/privateday/2026/',
+    palette: ['#1a1a1a', '#FFF7EB', '#DB7944', '#932621', '#0B2A47'],
     pt: {
-      name: 'Editora Bruma', tagline: 'Acervo literário & loja',
-      client: 'Bruma Publicações Independentes', role: 'Direção de arte, identidade & e-commerce',
-      deliverables: ['Identidade tipográfica', 'Sistema de capas', 'Loja digital'],
-      summary: 'Sistema gráfico colecionável para coleções de poesia latino-americana e uma livraria virtual inspirada em fichas de biblioteca.',
-      challenge: 'Criar uma assinatura visual forte para que os livros fossem reconhecidos de longe nas livrarias, mantendo o custo de impressão baixo, em duas cores.',
-      solution: 'Desenvolvemos um grid suíço flexível com cintas numeradas em papel colorido e um e-commerce onde o leitor folheia as primeiras páginas com som e textura.',
-      results: ['1ª tiragem esgotada em 3 semanas', '+115% em assinaturas do clube do livro', 'Finalista no Prêmio Jabuti — capa'],
-      testimonial: Q_PT
+      name: 'Private Day 2026', tagline: 'Festa com o tema Disco Fever',
+      client: 'AUVP', role: 'Design e código da landing page',
+      deliverables: ['Landing page', 'Ingressos em forma de canhoto', 'Seção da festa Disco Fever'],
+      summary: 'Landing da edição 2026 do Private Day: dois dias de palestras e uma noite de festa em Goiânia, nos dias 7 e 8 de novembro.',
+      challenge: 'A página vive dentro de um bloco HTML do WordPress, sem acesso ao cabeçalho do site, e ainda assim precisava ter identidade própria e carregar rápido.',
+      solution: 'O código fica isolado num único bloco, com estilos próprios e as imagens servidas direto do GitHub. No visual, a festa assume o tema Disco Fever: fonte DiscoDiva nos títulos, papel creme, laranja queimado, globo espelhado, fita cassete e um grão de filme por cima de tudo. Os ingressos viraram canhotos picotados, um para o evento todo e outro só para a festa.',
+      results: ['Ingressos esgotados: evento todo e só festa'],
+      testimonial: ''
     },
     en: {
-      name: 'Editora Bruma', tagline: 'Literary archive & bookstore',
-      client: 'Bruma Independent Publishing', role: 'Art direction, identity & e-commerce',
-      deliverables: ['Typographic identity', 'Cover system', 'Online store'],
-      summary: 'A collectible graphic system for Latin American poetry series, plus an online bookstore inspired by library index cards.',
-      challenge: 'Build a visual signature strong enough for the books to be recognised from across a bookstore, while keeping two-colour printing costs low.',
-      solution: 'We developed a flexible Swiss grid with numbered coloured paper bands, and an e-commerce site where readers leaf through the first pages with sound and texture.',
-      results: ['First print run sold out in 3 weeks', '+115% book club subscriptions', 'Jabuti Award finalist — cover design'],
-      testimonial: Q_EN
+      name: 'Private Day 2026', tagline: 'A Disco Fever party',
+      client: 'AUVP', role: 'Landing page design and code',
+      deliverables: ['Landing page', 'Ticket-stub cards', 'Disco Fever party section'],
+      summary: 'Landing page for the 2026 Private Day: two days of talks and a night of party in Goiânia, on 7 and 8 November.',
+      challenge: 'The page lives inside a WordPress HTML block, with no access to the site\'s head, and still had to have its own identity and load fast.',
+      solution: 'The code is isolated in a single block, with its own styles and images served straight from GitHub. Visually, the party takes on a Disco Fever theme: DiscoDiva for titles, cream paper, burnt orange, a mirror ball, a cassette tape and film grain over everything. The tickets became perforated stubs, one for the full event and one for the party only.',
+      results: ['Sold out: full event and party-only tickets'],
+      testimonial: ''
     }
   },
   {
-    slug: 'festival-pulso', featured: true, year: '2025', category: 'web',
+    slug: 'thumb-live-segunda', featured: true, year: '2026', category: 'brand',
     image: '', gallery: [], link: '',
-    palette: ['#111110', '#D49B35', '#D94E34', '#F5F2EB'],
+    palette: ['#0d0d0d', '#ffffff', '#EFBE4F', '#1B1B1B'],
     pt: {
-      name: 'Festival Pulso', tagline: 'Identidade cinética & web',
-      client: 'Centro Cultural Pulso SP', role: 'Direção de motion & web criativo',
-      deliverables: ['Site interativo', 'Motion para telões de LED', 'Gerador de credenciais'],
-      summary: 'Identidade viva que reage às frequências sonoras dos artistas convidados, com uma programação digital interativa.',
-      challenge: 'Unir música instrumental, arte generativa e debates urbanos sob um único guarda-chuva visual dinâmico, que a equipe interna conseguisse operar sozinha.',
-      solution: 'Construímos uma ferramenta web interna em que os produtores exportavam vídeos e pôsteres alimentados por áudio em segundos.',
-      results: ['48 mil visitantes únicos na semana do evento', 'Site of the Day — Awwwards', '+300 peças geradas automaticamente'],
-      testimonial: Q_PT
+      name: 'Atualização de Mercado', tagline: 'Sistema de capas para a live de segunda',
+      client: 'AUVP', role: 'Design do sistema visual',
+      deliverables: ['Template 1920 × 1080', 'Regras de título e de marca', 'Fundos por tema'],
+      summary: 'Capa da live semanal de segunda, às 19h: um tema novo toda semana, com a mesma estrutura.',
+      challenge: 'Toda semana a live tem um assunto diferente, e a capa precisa sair rápido sem perder a cara de série.',
+      solution: 'Um conjunto curto de regras: a marca AUVP na vertical à esquerda, o título sempre em duas linhas da mesma largura e centralizado com a marca, a linha e a tarja amarelas com "Atualização de Mercado" e "Segunda-feira // 19 horas", tudo em Anek Latin. Só o fundo muda: uma imagem fotorrealista em 16:9 ligada ao tema da semana.',
+      results: ['{{✎ Um resultado: tempo para produzir uma capa, semanas no ar…}}'],
+      testimonial: ''
     },
     en: {
-      name: 'Festival Pulso', tagline: 'Kinetic identity & web',
-      client: 'Pulso Cultural Center, São Paulo', role: 'Motion director & creative web',
-      deliverables: ['Interactive website', 'LED screen motion', 'Badge generator'],
-      summary: 'A living identity that reacts to the sound frequencies of each guest artist, paired with an interactive digital programme.',
-      challenge: 'Bring instrumental music, generative art and urban talks under one dynamic visual umbrella that the in-house team could run on their own.',
-      solution: 'We built an internal web tool where producers exported audio-driven videos and posters in seconds.',
-      results: ['48k unique visitors during festival week', 'Awwwards Site of the Day', '300+ assets generated automatically'],
-      testimonial: Q_EN
-    }
-  },
-  {
-    slug: 'kora-sound', featured: false, year: '2024', category: 'product',
-    image: '', gallery: [], link: '',
-    palette: ['#EBE6DB', '#161514', '#D94E34', '#4A5D4E'],
-    pt: {
-      name: 'Kora Sound', tagline: 'Sintetizador modular virtual',
-      client: 'Kora Audio Berlim / SP', role: 'UI tátil & micro-interações',
-      deliverables: ['Interface de plugin VST', 'Knobs vetoriais', 'Landing page'],
-      summary: 'Interface inspirada nos equipamentos analógicos Braun dos anos 60 para um sintetizador de modelagem física.',
-      challenge: 'Músicos reclamavam de plugins poluídos, com menus escondidos ou esqueumorfismo exagerado e ilegível.',
-      solution: 'Desenhamos controles vetoriais planos com iluminação sutil de estado, cabos modulares magnéticos e visualização clara de envelope.',
-      results: ['12 mil licenças vendidas no lançamento', 'Elogiado pela revista Sound On Sound', 'Zero tickets de suporte sobre usabilidade'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Kora Sound', tagline: 'Virtual modular synthesizer',
-      client: 'Kora Audio Berlin / SP', role: 'Tactile UI & micro-interactions',
-      deliverables: ['VST plugin interface', 'Vector knobs', 'Landing page'],
-      summary: 'An interface inspired by 1960s Braun hardware for a physical-modelling synthesizer.',
-      challenge: 'Musicians complained about cluttered plugins with hidden menus or overdone, unreadable skeuomorphism.',
-      solution: 'We designed flat vector controls with subtle state lighting, magnetic patch cables and a clear envelope view.',
-      results: ['12k licences sold at launch', 'Praised by Sound On Sound magazine', 'Zero usability support tickets'],
-      testimonial: Q_EN
-    }
-  },
-  {
-    slug: 'vertice-arquitetura', featured: false, year: '2024', category: 'web',
-    image: '', gallery: [], link: '',
-    palette: ['#FAF8F3', '#161514', '#4A5D4E', '#A8A298'],
-    pt: {
-      name: 'Vértice', tagline: 'Estúdio de arquitetura contemporânea',
-      client: 'Vértice Arquitetos Associados', role: 'Direção digital, web design & transições',
-      deliverables: ['Site portfólio', 'Monografia impressa', 'Sinalização'],
-      summary: 'Monografia digital minimalista com navegação espacial em planta baixa e transições silenciosas.',
-      challenge: 'Deixar as fotografias de grande formato brilharem sem abrir mão das plantas técnicas e dos croquis.',
-      solution: 'Um alternador instantâneo entre "Modo Luz" (fotografia) e "Modo Traço" (desenho técnico), com zoom suave.',
-      results: ['+240% no tempo médio de sessão', '3 novos projetos institucionais captados pelo site'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Vértice', tagline: 'Contemporary architecture studio',
-      client: 'Vértice Arquitetos Associados', role: 'Digital direction, web design & transitions',
-      deliverables: ['Portfolio website', 'Printed monograph', 'Signage'],
-      summary: 'A minimal digital monograph with floor-plan spatial navigation and quiet transitions.',
-      challenge: 'Let large-format photography shine without giving up technical drawings and sketches.',
-      solution: 'An instant toggle between "Light Mode" (photography) and "Line Mode" (technical drawing), with smooth zoom.',
-      results: ['+240% average session time', '3 new institutional projects won through the site'],
-      testimonial: Q_EN
-    }
-  },
-  {
-    slug: 'semente-botanica', featured: false, year: '2023', category: 'brand',
-    image: '', gallery: [], link: '',
-    palette: ['#4A5D4E', '#F5F2EB', '#D49B35', '#161514'],
-    pt: {
-      name: 'Semente Botânica', tagline: 'Apotecário natural',
-      client: 'Semente Biocosméticos da Amazônia', role: 'Branding, embalagens & ilustração',
-      deliverables: ['Identidade visual', '14 embalagens refil', 'Direção fotográfica'],
-      summary: 'Marca sensorial que celebra bioativos brasileiros, com frascos de vidro âmbar reutilizáveis e rótulos tipográficos.',
-      challenge: 'Posicionar uma marca sustentável brasileira no mercado premium internacional sem recorrer a estereótipos folclóricos.',
-      solution: 'Criamos um herbário geométrico moderno com papéis texturizados de bagaço de cana e tipografia serifada clássica.',
-      results: ['42 pontos de venda em Lisboa e SP', 'Brasil Design Award — embalagem'],
-      testimonial: Q_PT
-    },
-    en: {
-      name: 'Semente Botânica', tagline: 'Natural apothecary',
-      client: 'Semente Amazon Biocosmetics', role: 'Branding, packaging & illustration',
-      deliverables: ['Visual identity', '14 refill packs', 'Photo direction'],
-      summary: 'A sensory brand celebrating Brazilian bioactives, with reusable amber glass bottles and typographic labels.',
-      challenge: 'Position a sustainable Brazilian brand in the international premium market without falling back on folkloric clichés.',
-      solution: 'We created a modern geometric herbarium with textured sugarcane-bagasse papers and classic serif typography.',
-      results: ['42 points of sale in Lisbon and São Paulo', 'Brasil Design Award — packaging'],
-      testimonial: Q_EN
+      name: 'Market Update', tagline: 'A cover system for the Monday live',
+      client: 'AUVP', role: 'Visual system design',
+      deliverables: ['1920 × 1080 template', 'Title and logo rules', 'Theme backgrounds'],
+      summary: 'Cover for the weekly Monday live, at 7 pm: a new topic every week, with the same structure.',
+      challenge: 'Every week the live has a different subject, and the cover has to be made fast without losing the feel of a series.',
+      solution: 'A short set of rules: the AUVP logo set vertically on the left, the title always in two lines of the same width and centred with the logo, the yellow rule and band reading "Market Update" and "Monday // 7 pm", all in Anek Latin. Only the background changes: a photorealistic 16:9 image tied to the week\'s topic.',
+      results: ['{{✎ One result: time to produce a cover, weeks on air…}}'],
+      testimonial: ''
     }
   }
 ];
@@ -225,19 +161,19 @@ window.STRINGS = {
     },
     cursor: {
       view: 'ver projeto', open: 'abrir ↗', copy: 'copiar', drag: 'arrastar', play: 'brincar', enter: 'abrir',
-      back: 'voltar', top: 'sobe!', send: 'enviar', tear: 'rasgar', next: 'próximo', paint: 'pintar', poke: 'cutucar'
+      back: 'voltar', top: 'sobe!', send: 'enviar', tear: 'rasgar', next: 'próximo', paint: 'pintar', poke: 'cutucar',
+      point: 'mover ponto', handle: 'curvar', undo: 'duplo clique desfaz'
     },
 
     hero: {
-      l1: 'Entre o pixel',
-      l2: 'e o <em>pincel.</em>',
-      role: 'Designer multidisciplinar<br>&amp; artista visual',
-      hint: '( arraste a bolha )',
-      scroll: 'role para baixo'
+      l1: 'Designer de produto',
+      l2: '&amp; artista <em>visual</em>',
+      role: 'Hoje no time de Produto da AUVP.',
+      layer: 'Vetor'
     },
 
     intro: {
-      text: 'Oi, eu sou a Éria [[bola]] designer multidisciplinar e artista visual. Na prática, isso quer dizer que passo os dias entre interfaces, cores [[quadrado]], papéis e telas, e não consigo deixar uma coisa muito longe da outra. Gosto de produto digital com <em>textura</em> e de arte com um pouquinho de <em>sistema</em> [[rabisco]] {{✎ troque por uma frase sua, do seu jeito}}'
+      text: 'Oi, eu sou a Éria [[bola]] designer multidisciplinar e artista visual. Hoje trabalho no time de Produto da AUVP, entre interfaces, landing pages e sistemas visuais [[quadrado]], e fora do expediente continuo desenhando por conta própria. Gosto de produto digital com <em>textura</em> e de arte com um pouco de <em>sistema</em> [[rabisco]]'
     },
 
     home: {
@@ -248,9 +184,9 @@ window.STRINGS = {
 
     work: {
       title: 'Trabalhos',
-      desc: 'Produto digital, identidade e direção de arte. {{✎ Tem projetos sob NDA? Diga que podem ser apresentados mediante pedido.}}',
+      desc: 'Landing pages, produto digital e sistemas visuais. {{✎ Tem projetos sob NDA? Diga que podem ser apresentados mediante pedido.}}',
       comp: 'Composição', index: 'Índice', open: 'ver projeto',
-      cats: { product: 'Produto digital', brand: 'Identidade', web: 'Web & motion' }
+      cats: { product: 'Produto digital', brand: 'Sistema visual', web: 'Landing page' }
     },
 
     case: {
@@ -298,8 +234,8 @@ window.STRINGS = {
     about: {
       kicker: 'Sobre',
       lead: 'Sou a Éria, designer multidisciplinar e artista visual.',
-      p1: 'Trabalho com produto digital, identidade e direção de arte. Fora do expediente, sigo criando {{✎ conte o que você faz: pintura, colagem, ilustração…}}. Uma coisa sempre acaba alimentando a outra.',
-      p2: '{{✎ Uma ou duas frases sobre como você pensa, trabalha ou o que te move.}}',
+      p1: 'Hoje sou designer pleno no time de Produto da AUVP, onde desenho de landing pages de evento, como as do Private Day, a peças da rotina, como a capa da live de segunda. Fora do expediente, sigo criando {{✎ conte o que você faz: pintura, colagem, ilustração…}}. Uma coisa sempre acaba alimentando a outra.',
+      p2: 'Também sou cinéfila: vejo filme demais e anoto tudo no Letterboxd. O ingresso aqui embaixo mostra o último que eu vi.',
       photoHint: '{{✎ Coloque sua foto em SITE.aboutPhoto}}',
       lbKicker: 'Último filme que eu vi',
       lbAdmit: 'Admite uma pessoa',
@@ -335,8 +271,8 @@ window.STRINGS = {
       kicker: 'Tem uma ideia?',
       title: 'Vamos conversar.',
       rights: '© 2026 Éria Alencar',
-      colophon: 'Bricolage Grotesque &amp; Geist',
-      top: 'Voltar ao topo'
+      top: 'Voltar ao topo',
+      topRing: 'voltar ao topo ✦ voltar ao topo ✦ '
     }
   },
 
@@ -348,19 +284,19 @@ window.STRINGS = {
     },
     cursor: {
       view: 'view project', open: 'open ↗', copy: 'copy', drag: 'drag', play: 'play', enter: 'open',
-      back: 'back', top: 'up!', send: 'send', tear: 'tear', next: 'next', paint: 'paint', poke: 'poke'
+      back: 'back', top: 'up!', send: 'send', tear: 'tear', next: 'next', paint: 'paint', poke: 'poke',
+      point: 'move point', handle: 'bend', undo: 'double-click to undo'
     },
 
     hero: {
-      l1: 'Somewhere between',
-      l2: 'pixels &amp; <em>paint.</em>',
-      role: 'Multidisciplinary designer<br>&amp; visual artist',
-      hint: '( drag the blob )',
-      scroll: 'scroll down'
+      l1: 'Product designer',
+      l2: '&amp; visual <em>artist</em>',
+      role: 'Currently on the Product team at AUVP.',
+      layer: 'Vector'
     },
 
     intro: {
-      text: 'Hi, I\'m Éria [[bola]] a multidisciplinary designer and visual artist. In practice, that means my days go between interfaces, colours [[quadrado]], paper and screens, and I can\'t keep one too far from the other. I like digital products with <em>texture</em> and art with a little bit of <em>system</em> [[rabisco]] {{✎ swap for a sentence of your own}}'
+      text: 'Hi, I\'m Éria [[bola]] a multidisciplinary designer and visual artist. I work on the Product team at AUVP, across interfaces, landing pages and visual systems [[quadrado]], and off the clock I keep making things of my own. I like digital products with <em>texture</em> and art with a little bit of <em>system</em> [[rabisco]]'
     },
 
     home: {
@@ -371,9 +307,9 @@ window.STRINGS = {
 
     work: {
       title: 'Work',
-      desc: 'Digital product, identity and art direction. {{✎ Projects under NDA? Say they can be shown on request.}}',
+      desc: 'Landing pages, digital product and visual systems. {{✎ Projects under NDA? Say they can be shown on request.}}',
       comp: 'Composition', index: 'Index', open: 'view project',
-      cats: { product: 'Digital product', brand: 'Identity', web: 'Web & motion' }
+      cats: { product: 'Digital product', brand: 'Visual system', web: 'Landing page' }
     },
 
     case: {
@@ -421,8 +357,8 @@ window.STRINGS = {
     about: {
       kicker: 'About',
       lead: 'I\'m Éria, a multidisciplinary designer and visual artist.',
-      p1: 'I work on digital products, identity and art direction. Off the clock I keep making things {{✎ tell what you make: painting, collage, illustration…}}. One always ends up feeding the other.',
-      p2: '{{✎ One or two sentences about how you think, work or what drives you.}}',
+      p1: 'I\'m a mid-level designer on the Product team at AUVP, working on everything from event landing pages, like Private Day, to everyday pieces, like the cover for the Monday live. Off the clock I keep making things {{✎ tell what you make: painting, collage, illustration…}}. One always ends up feeding the other.',
+      p2: 'I\'m also a cinephile: I watch far too many films and log them all on Letterboxd. The ticket below shows the last one I saw.',
       photoHint: '{{✎ Add your photo in SITE.aboutPhoto}}',
       lbKicker: 'Last film I watched',
       lbAdmit: 'Admit one',
@@ -458,8 +394,8 @@ window.STRINGS = {
       kicker: 'Got an idea?',
       title: 'Let\'s talk.',
       rights: '© 2026 Éria Alencar',
-      colophon: 'Bricolage Grotesque &amp; Geist',
-      top: 'Back to top'
+      top: 'Back to top',
+      topRing: 'back to top ✦ back to top ✦ '
     }
   }
 };

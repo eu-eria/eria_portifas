@@ -2,7 +2,7 @@
    MAIN.JS — comportamento do portfólio
    Os textos ficam em content.js; aqui só muda se quiser alterar funcionamento.
    0 Utilitários · 1 Idioma · 2 Rotas, cabeçalho e menu · 3 Cursor
-   4 Letras flexíveis · 5 Bolha do hero · 6 Início · 7 Trabalhos
+   5 Forma vetorial do hero · 6 Início · 7 Trabalhos
    8 Página de projeto · 9 Experimentos · 10 Sobre + Letterboxd
    11 Contato · 12 Rodapé · 13 Inicialização
    ============================================================================= */
@@ -129,7 +129,6 @@
       if (current.key === 'exp') openExp(current.slug);
       updateTitle();
     }
-    $$('[data-flex]').forEach(flexify);
     afterRender();
   }
   $$('[data-lang]').forEach(b => b.addEventListener('click', () => { if (b.dataset.lang !== state.lang) setLang(b.dataset.lang); }));
@@ -201,7 +200,8 @@
       const h = $(`#${VIEWS[p.key]} h1`);
       if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
-    requestAnimationFrame(() => { afterRender(); if (p.key === 'inicio') Blob.size(); wake(); });
+    document.body.classList.toggle('ft-compact', ['experimentos', 'exp', 'sobre'].includes(p.key));
+    requestAnimationFrame(() => { afterRender(); if (p.key === 'inicio') Pen.size(); wake(); });
   }
 
   function go(hash, opts = {}) {
@@ -264,308 +264,279 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
-  /* 3. CURSOR — ponto + rastro de tinta que some + etiqueta ----------------- */
+  /* 3. CURSOR — seta de ferramenta de design (CSS) + etiqueta com a ação ---
+     A seta em si é desenhada no style.css (seção 2). Aqui só a etiqueta que
+     acompanha o cursor, como o crachá de nome de quem edita junto no Figma. */
   const Cursor = (() => {
-    const dot = $('#cursor'), tag = $('#cursor-tag'), trail = $('#trail');
-    let override = null, hoverLabel = '', overEl = null;
-    const api = { set: lbl => { if (!finePointer) return; override = lbl; paintLabel(); } };
+    const tag = $('#cursor-tag');
+    let override = null, hoverLabel = '', overEl = null, shown = '';
+    const api = { set() {}, reset() {} };
     if (!finePointer) return api;
     document.documentElement.classList.add('has-cursor');
     const tagText = el('span');
     tag.appendChild(tagText);
-    const ctx = trail.getContext('2d');
-    let W = 0, H = 0, D = 1;
-    const pts = [];
-    const LIFE = 0.55;
-    let mx = -100, my = -100;
-
-    function sizeTrail() {
-      D = Math.min(window.devicePixelRatio || 1, 1.5);
-      W = window.innerWidth; H = window.innerHeight;
-      trail.width = W * D; trail.height = H * D;
-    }
-    sizeTrail();
-    window.addEventListener('resize', sizeTrail);
-
-    function paintLabel() {
-      const lbl = override != null ? override : hoverLabel;
-      tagText.textContent = lbl || '';
+    function paint() {
+      const lbl = (override != null ? override : hoverLabel) || '';
+      if (lbl === shown) return;
+      shown = lbl;
+      if (lbl) tagText.textContent = lbl;
       tag.classList.toggle('has-label', !!lbl);
-      dot.classList.toggle('is-hover', !!overEl || override != null);
     }
+    api.set = lbl => { override = lbl; paint(); };
+    api.reset = () => { overEl = null; hoverLabel = ''; paint(); };
 
     window.addEventListener('pointermove', e => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
-      mx = e.clientX; my = e.clientY;
-      const tf = `translate3d(${mx}px, ${my}px, 0)`;
-      dot.style.transform = tf; tag.style.transform = tf;
-      if (!reduceMotion) {
-        const last = pts[pts.length - 1];
-        if (!last || Math.hypot(last.x - mx, last.y - my) > 3) pts.push({ x: mx, y: my, t: performance.now() / 1000 });
-        if (pts.length > 80) pts.shift();
-        wake();
-      }
+      tag.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
     }, { passive: true });
 
     const HOVERABLE = '[data-cursor], a, button, [role="button"], label, input[type="range"], select';
     document.addEventListener('pointerover', e => {
-      const t = e.target;
-      dot.classList.toggle('is-text', !!t.closest('input:not([type="range"]):not([type="color"]), textarea'));
-      const h = t.closest(HOVERABLE);
+      const h = e.target.closest(HOVERABLE);
       if (h === overEl) return;
       overEl = h;
       const key = h && h.dataset.cursor;
       hoverLabel = key ? (key.charAt(0) === '@' ? plain(key.slice(1)) : key) : '';
-      paintLabel();
+      paint();
     });
-    document.addEventListener('mouseout', e => { if (!e.relatedTarget) { dot.classList.add('is-off'); mx = -100; } });
-    document.addEventListener('mouseover', () => dot.classList.remove('is-off'));
-    window.addEventListener('pointerdown', () => dot.classList.add('is-down'));
-    window.addEventListener('pointerup', () => dot.classList.remove('is-down'));
-    // Ao trocar de tela, o elemento sob o cursor muda sem evento: limpa a etiqueta
-    api.reset = () => { overEl = null; hoverLabel = ''; paintLabel(); };
-
-    tasks.add(t => {
-      const now = performance.now() / 1000;
-      while (pts.length && now - pts[0].t > LIFE) pts.shift();
-      ctx.setTransform(D, 0, 0, D, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      if (pts.length < 2) return pts.length > 0;
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      const hue = 205 + Math.sin(t * 0.35) * 45;
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i];
-        const life = 1 - (now - b.t) / LIFE;
-        if (life <= 0) continue;
-        ctx.strokeStyle = `hsla(${hue + i * 1.5}, 85%, 80%, ${life * 0.85})`;
-        ctx.lineWidth = 1 + 9 * life * life;
-        ctx.beginPath();
-        if (i > 1) {
-          const p0 = pts[i - 2];
-          ctx.moveTo((p0.x + a.x) / 2, (p0.y + a.y) / 2);
-          ctx.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
-        } else { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
-        ctx.stroke();
-      }
-      return true;
-    });
+    document.addEventListener('mouseout', e => { if (!e.relatedTarget) tag.classList.add('is-off'); });
+    document.addEventListener('mouseover', () => tag.classList.remove('is-off'));
     return api;
   })();
 
-  /* 4. LETRAS FLEXÍVEIS — o peso da fonte muda perto do cursor -------------- */
-  function flexify(root) {
-    if (!root) return;
-    const walk = node => {
-      Array.from(node.childNodes).forEach(n => {
-        if (n.nodeType === 3) {
-          const frag = document.createDocumentFragment();
-          Array.from(n.textContent).forEach(ch => {
-            if (ch === ' ' || ch === '\n') { frag.appendChild(document.createTextNode(ch)); return; }
-            const s = el('span', 'ch'); s.textContent = ch; frag.appendChild(s);
-          });
-          n.replaceWith(frag);
-        } else if (n.nodeType === 1 && !n.classList.contains('ch') && !n.matches('mark, sup, svg')) walk(n);
-      });
-    };
-    walk(root);
-    root._chars = $$('.ch', root).map(s => { s.style.fontWeight = ''; return { s, base: parseFloat(getComputedStyle(s).fontWeight) || 500, w: null }; });
-  }
-  const Flex = (() => {
-    if (!finePointer || reduceMotion) return { kick() {} };
-    let mx = -9999, my = -9999, queued = false;
-    function run() {
-      queued = false;
-      const roots = $$('.view.is-active [data-flex], .ft [data-flex]').filter(r => r._chars);
-      const vh = window.innerHeight;
-      roots.forEach(root => {
-        const rb = root.getBoundingClientRect();
-        if (rb.bottom < -50 || rb.top > vh + 50) return;
-        const fs = parseFloat(getComputedStyle(root).fontSize) || 40;
-        const R = clamp(fs * 1.8, 140, 420);
-        const near = mx > rb.left - R && mx < rb.right + R && my > rb.top - R && my < rb.bottom + R;
-        const down = root.dataset.flex === 'down';
-        const rects = near ? root._chars.map(c => c.s.getBoundingClientRect()) : null;
-        root._chars.forEach((c, i) => {
-          let target = c.base;
-          if (near) {
-            const r = rects[i];
-            const d = Math.hypot(mx - (r.left + r.width / 2), my - (r.top + r.height / 2));
-            const k = Math.max(0, 1 - d / R);
-            const e = k * k * (3 - 2 * k);
-            target = down ? c.base - (c.base - 250) * e : c.base + (800 - c.base) * e;
-          }
-          target = Math.round(target / 10) * 10;
-          if (c.w !== target) { c.w = target; c.s.style.fontWeight = target === c.base ? '' : target; }
+  /* 5. HERO — forma vetorial editável, como a ferramenta Caneta -------------
+     Pontos (quadrados) e alças (bolinhas) dá para arrastar. A forma respira
+     devagar sozinha. Duplo clique volta ao desenho original.                */
+  const Pen = (() => {
+    const hero = $('#hero'), cv = $('#pen'), ctx = cv.getContext('2d');
+    const ACC = '#9fd0f5', INK = '#efece6', BG = '#121212';
+    const N = 5;
+    let W = 0, H = 0, D = 1, R = 150, cx = 0, cy = 0, lastW = 0;
+    let pts = [], base = [], cur = [], path = null;
+    let drag = null, hover = null, edited = false, resetting = false, calm = 1, calmTo = 1, lastLabel;
+    const touchy = !finePointer;
+
+    function build() {
+      const k = (4 / 3) * Math.tan(Math.PI / (2 * N));
+      pts = [];
+      for (let i = 0; i < N; i++) {
+        const a = -Math.PI / 2 + (i / N) * Math.PI * 2 + (i % 2 ? 0.14 : -0.06);
+        const rr = R * (i % 2 ? 0.84 : 1.08);
+        const L = rr * k * (i === 3 ? 1.45 : 1.05);
+        pts.push({
+          hx: cx + Math.cos(a) * rr, hy: cy + Math.sin(a) * rr,
+          ox: -Math.sin(a) * L, oy: Math.cos(a) * L,
+          ph: i * 1.7, sp: 0.45 + (i % 3) * 0.16
         });
-      });
+      }
+      base = pts.map(p => Object.assign({}, p));
+      edited = false;
     }
-    window.addEventListener('pointermove', e => {
-      mx = e.clientX; my = e.clientY;
-      if (!queued) { queued = true; requestAnimationFrame(run); }
-    }, { passive: true });
-    window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(run); } }, { passive: true });
-    return { kick: () => { if (!queued) { queued = true; requestAnimationFrame(run); } } };
-  })();
-
-  /* 5. BOLHA DO HERO — corpo macio que dá para arrastar e arremessar -------- */
-  const Blob = (() => {
-    const hero = $('#hero'), cv = $('#blob'), ctx = cv.getContext('2d');
-    const N = 30;
-    const r = new Float32Array(N), rv = new Float32Array(N);
-    const COS = new Float32Array(N), SIN = new Float32Array(N);
-    for (let i = 0; i < N; i++) { COS[i] = Math.cos((i / N) * Math.PI * 2); SIN[i] = Math.sin((i / N) * Math.PI * 2); }
-    let W = 0, H = 0, D = 1, R = 120, cx = 0, cy = 0, vx = 0, vy = 0, pvx = 0, pvy = 0;
-    let homeX = 0, homeY = 0, ready = false, drag = false, ox = 0, oy = 0;
-    let px = -9999, py = -9999, downT = 0, downX = 0, downY = 0, wob = 0, nextBlink = 2, surprised = 0;
-
     function size() {
       if (!hero.offsetParent) return;
       const f = fitCanvas(cv, hero, 2);
       W = f.w; H = f.h; D = f.d;
-      R = clamp(Math.min(W, H) * 0.17, 64, 190);
-      homeX = W < 760 ? W * 0.62 : W * 0.74;
-      homeY = W < 760 ? H * 0.32 : H * 0.36;
-      if (!ready) { cx = homeX; cy = homeY - 40; vx = -5; vy = 2.5; ready = true; }
-      cx = clamp(cx, R, W - R); cy = clamp(cy, R, H - R);
-      for (let i = 0; i < N; i++) r[i] = R;
-      if (reduceMotion) draw(0);
+      if (!pts.length || Math.abs(W - lastW) > 40) {
+        R = clamp(Math.min(W, H) * 0.2, 70, 210);
+        cx = W < 760 ? W * 0.6 : W * 0.71;
+        cy = W < 760 ? H * 0.3 : H * 0.4;
+        build();
+        lastW = W;
+      }
+      draw(performance.now() / 1000);
       wake();
     }
+
+    // Posições do quadro atual (base + respiração)
+    function live(t) {
+      return pts.map((p, i) => {
+        const m = (reduceMotion || (drag && drag.i === i)) ? 0 : calm;
+        const x = p.hx + Math.sin(t * p.sp + p.ph) * R * 0.07 * m;
+        const y = p.hy + Math.cos(t * p.sp * 0.8 + p.ph) * R * 0.07 * m;
+        const r = Math.sin(t * p.sp * 0.6 + p.ph) * 0.2 * m, c = Math.cos(r), s = Math.sin(r);
+        const ox = p.ox * c - p.oy * s, oy = p.ox * s + p.oy * c;
+        return { x, y, ox: x + ox, oy: y + oy, ix: x - ox, iy: y - oy };
+      });
+    }
+    const bez = (a, b, c, d, t) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    function draw(t) {
+      if (!W) return;
+      cur = live(t);
+      ctx.setTransform(D, 0, 0, D, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      // Caminho
+      path = new Path2D();
+      path.moveTo(cur[0].x, cur[0].y);
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < N; i++) {
+        const a = cur[i], b = cur[(i + 1) % N];
+        path.bezierCurveTo(a.ox, a.oy, b.ix, b.iy, b.x, b.y);
+        for (let k = 0; k <= 16; k++) {
+          const u = k / 16, X = bez(a.x, a.ox, b.ix, b.x, u), Y = bez(a.y, a.oy, b.iy, b.y, u);
+          if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+        }
+      }
+      path.closePath();
+      ctx.fillStyle = 'rgba(159, 208, 245, 0.09)';
+      ctx.fill(path);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = ACC; ctx.stroke(path);
+
+      // Caixa de seleção, nome da camada e medidas
+      const bx = Math.round(x0) + 0.5, by = Math.round(y0) + 0.5, bw = Math.round(x1 - x0), bh = Math.round(y1 - y0);
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(159, 208, 245, 0.5)';
+      ctx.strokeRect(bx, by, bw, bh);
+      [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].forEach(([X, Y]) => {
+        ctx.fillStyle = BG; ctx.fillRect(X - 3, Y - 3, 6, 6);
+        ctx.strokeStyle = ACC; ctx.strokeRect(X - 3, Y - 3, 6, 6);
+      });
+      ctx.font = '500 11px "Geist Mono", ui-monospace, monospace';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(159, 208, 245, 0.8)'; ctx.textAlign = 'left';
+      ctx.fillText(plain('hero.layer'), bx, by - 12);
+      const label = `${bw} × ${bh}`, tw = ctx.measureText(label).width;
+      roundRect(bx + bw / 2 - tw / 2 - 6, by + bh + 8, tw + 12, 18, 3);
+      ctx.fillStyle = ACC; ctx.fill();
+      ctx.fillStyle = '#0c1a24'; ctx.textAlign = 'center';
+      ctx.fillText(label, bx + bw / 2, by + bh + 17.5);
+
+      // Alças
+      const active = i => (hover && hover.i === i) || (drag && drag.i === i);
+      cur.forEach((p, i) => {
+        ctx.globalAlpha = active(i) ? 1 : 0.4;
+        ctx.lineWidth = 1; ctx.strokeStyle = ACC;
+        ctx.beginPath(); ctx.moveTo(p.ix, p.iy); ctx.lineTo(p.x, p.y); ctx.lineTo(p.ox, p.oy); ctx.stroke();
+        [[p.ix, p.iy, 'in'], [p.ox, p.oy, 'out']].forEach(([X, Y, k]) => {
+          const on = (hover && hover.i === i && hover.kind === k) || (drag && drag.i === i && drag.kind === k);
+          ctx.beginPath(); ctx.arc(X, Y, on ? 4.5 : 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = on ? ACC : BG; ctx.fill(); ctx.stroke();
+        });
+      });
+      ctx.globalAlpha = 1;
+
+      // Pontos
+      cur.forEach((p, i) => {
+        const on = active(i) && (hover ? hover.kind === 'p' : drag && drag.kind === 'p');
+        const sz = on ? 10 : 8;
+        ctx.fillStyle = on ? ACC : INK;
+        ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = ACC;
+        ctx.strokeRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+      });
+    }
+
+    // Interação
     const local = e => { const b = hero.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-    const hit = (x, y) => Math.hypot(x - cx, y - cy) < R * 1.08;
+    function pick(x, y) {
+      const r = touchy ? 24 : 12;
+      let best = null, bd = r;
+      cur.forEach((p, i) => {
+        [['p', p.x, p.y, -4], ['out', p.ox, p.oy, 0], ['in', p.ix, p.iy, 0]].forEach(([kind, X, Y, bias]) => {
+          const d = Math.hypot(x - X, y - Y) + bias;
+          if (d < bd) { bd = d; best = { i, kind, X, Y }; }
+        });
+      });
+      return best;
+    }
+    function inside(x, y) {
+      if (!path) return false;
+      ctx.setTransform(D, 0, 0, D, 0, 0);
+      return ctx.isPointInPath(path, x * D, y * D);
+    }
+    function labelFor(x, y) {
+      if (drag) return plain(drag.kind === 'p' ? 'cursor.point' : 'cursor.handle');
+      if (hover) return plain(hover.kind === 'p' ? 'cursor.point' : 'cursor.handle');
+      if (edited && inside(x, y)) return plain('cursor.undo');
+      return null;
+    }
+    function setLabel(l) { if (l !== lastLabel) { lastLabel = l; Cursor.set(l); } }
 
     hero.addEventListener('pointermove', e => {
-      [px, py] = local(e);
-      if (!drag) Cursor.set(hit(px, py) ? plain('cursor.drag') : null);
+      const [x, y] = local(e);
+      calmTo = 0.25;
+      if (drag) {
+        const p = pts[drag.i], nx = x - drag.gx, ny = y - drag.gy;
+        if (drag.kind === 'p') { p.hx = clamp(nx, 8, W - 8); p.hy = clamp(ny, 8, H - 8); }
+        else {
+          const sg = drag.kind === 'out' ? 1 : -1;
+          p.ox = sg * (nx - p.hx); p.oy = sg * (ny - p.hy);
+        }
+        edited = true; resetting = false;
+      } else {
+        const h = pick(x, y);
+        hover = h ? { i: h.i, kind: h.kind } : null;
+        hero.classList.toggle('is-grab', !!h);
+      }
+      setLabel(labelFor(x, y));
+      if (reduceMotion) draw(0);
       wake();
     });
-    hero.addEventListener('pointerleave', () => { if (!drag) { px = py = -9999; Cursor.set(null); } });
+    hero.addEventListener('pointerleave', () => { if (drag) return; hover = null; calmTo = 1; hero.classList.remove('is-grab'); setLabel(null); wake(); });
     hero.addEventListener('pointerdown', e => {
       const [x, y] = local(e);
-      if (!hit(x, y)) return;
-      drag = true; px = x; py = y; ox = x - cx; oy = y - cy;
-      downT = performance.now(); downX = x; downY = y;
+      const h = pick(x, y);
+      if (!h) return;
+      drag = { i: h.i, kind: h.kind, gx: x - h.X, gy: y - h.Y };
+      hover = null;
+      hero.classList.add('is-dragging');
       try { hero.setPointerCapture(e.pointerId); } catch (err) {}
-      Cursor.set(plain('cursor.drag'));
       e.preventDefault();
+      setLabel(labelFor(x, y));
       wake();
     });
     const release = e => {
       if (!drag) return;
-      drag = false;
+      drag = null;
+      hero.classList.remove('is-dragging');
       const [x, y] = local(e);
-      if (performance.now() - downT < 260 && Math.hypot(x - downX, y - downY) < 8) poke();
-      if (e.pointerType !== 'mouse') { px = py = -9999; }
-      Cursor.set(hit(x, y) ? plain('cursor.drag') : null);
+      if (e.pointerType !== 'mouse') { hover = null; calmTo = 1; setLabel(null); }
+      else { const h = pick(x, y); hover = h ? { i: h.i, kind: h.kind } : null; setLabel(labelFor(x, y)); }
+      if (reduceMotion) draw(0);
+      wake();
     };
     hero.addEventListener('pointerup', release);
     hero.addEventListener('pointercancel', release);
-    // No celular: impede a rolagem só quando o dedo começa em cima da bolha
+    hero.addEventListener('dblclick', e => {
+      if (!edited) return;
+      const [x, y] = local(e);
+      if (!inside(x, y) && !pick(x, y)) return;
+      resetting = true; edited = false;
+      setLabel(null);
+      if (reduceMotion) { pts = base.map(p => Object.assign({}, p)); resetting = false; draw(0); }
+      wake();
+    });
+    // No celular: impede a rolagem só quando o dedo começa num ponto ou alça
     hero.addEventListener('touchstart', e => {
       const t = e.touches[0]; if (!t) return;
       const [x, y] = local(t);
-      if (hit(x, y)) e.preventDefault();
+      if (pick(x, y)) e.preventDefault();
     }, { passive: false });
 
-    function poke() {
-      for (let i = 0; i < N; i++) rv[i] += (Math.random() - 0.3) * R * 0.18;
-      vx += (Math.random() - 0.5) * 14; vy -= 6 + Math.random() * 6;
-      wob = 1; surprised = 1;
-    }
-
     watch(hero);
-    function step(t) {
-      if (drag) {
-        const tx = px - ox, ty = py - oy;
-        vx = (tx - cx) * 0.45; vy = (ty - cy) * 0.45;
-        cx += vx; cy += vy;
-      } else {
-        vx += (homeX - cx) * 0.00045 + Math.sin(t * 0.7) * 0.025;
-        vy += (homeY - cy) * 0.00045 + Math.cos(t * 0.9) * 0.025;
-        vx *= 0.988; vy *= 0.988;
-        cx += vx; cy += vy;
-      }
-      const m = R * 0.6;
-      if (cx < m) { cx = m; vx = Math.abs(vx) * 0.7; }
-      if (cx > W - m) { cx = W - m; vx = -Math.abs(vx) * 0.7; }
-      if (cy < m) { cy = m; vy = Math.abs(vy) * 0.7; }
-      if (cy > H - m) { cy = H - m; vy = -Math.abs(vy) * 0.7; }
-
-      const ax = vx - pvx, ay = vy - pvy;
-      pvx = vx; pvy = vy;
-      const hasP = px > -999 && !drag;
-      const dpx = px - cx, dpy = py - cy, dp = Math.hypot(dpx, dpy) || 1;
-      for (let i = 0; i < N; i++) {
-        const c = COS[i], s = SIN[i];
-        rv[i] -= (ax * c + ay * s) * 1.15;
-        rv[i] += (R - r[i]) * 0.07;
-        rv[i] += (r[(i + 1) % N] + r[(i - 1 + N) % N] - 2 * r[i]) * 0.12;
-        rv[i] += Math.sin(t * 2.1 + i * 0.85) * 0.09 * (1 + wob * 4);
-        if (hasP && dp < R * 1.7) {
-          const facing = (dpx * c + dpy * s) / dp;
-          if (facing > 0.55) rv[i] -= (1 - dp / (R * 1.7)) * (facing - 0.55) * 4.2;
-        }
-        rv[i] *= 0.86;
-        r[i] += rv[i];
-        const x = cx + c * r[i], y = cy + s * r[i];
-        if (x > W - 1 && c > 0.01) r[i] = (W - 1 - cx) / c;
-        if (x < 1 && c < -0.01) r[i] = (1 - cx) / c;
-        if (y > H - 1 && s > 0.01) r[i] = (H - 1 - cy) / s;
-        if (y < 1 && s < -0.01) r[i] = (1 - cy) / s;
-        r[i] = Math.max(r[i], R * 0.35);
-      }
-      wob *= 0.95; surprised *= 0.97;
-    }
-
-    function draw(t) {
-      ctx.setTransform(D, 0, 0, D, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      const P = i => [cx + COS[i] * r[i], cy + SIN[i] * r[i]];
-      ctx.beginPath();
-      let a = P(N - 1), b = P(0);
-      ctx.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-      for (let i = 0; i < N; i++) {
-        const p = P(i), q = P((i + 1) % N);
-        ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
-      }
-      ctx.closePath();
-      ctx.fillStyle = '#efece6';
-      ctx.fill();
-
-      // Olhos que seguem o cursor (e piscam)
-      let lx = Math.sin(t * 0.5) * 0.5, ly = Math.cos(t * 0.4) * 0.3;
-      if (px > -999) { const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy) || 1; const k = Math.min(1, d / 260); lx = (dx / d) * k; ly = (dy / d) * k; }
-      if (t > nextBlink) nextBlink = t + 2.5 + Math.random() * 3;
-      const bl = nextBlink - t < 0.13 ? 0.12 : 1;
-      const er = R * 0.075 * (1 + surprised * 0.5), eh = R * 0.115 * bl * (1 + surprised * 0.4);
-      ctx.fillStyle = '#000';
-      [-1, 1].forEach(sd => {
-        const ex = cx + sd * R * 0.25 + lx * R * 0.09, ey = cy - R * 0.1 + ly * R * 0.08;
-        ctx.beginPath(); ctx.ellipse(ex, ey, er, eh, 0, 0, Math.PI * 2); ctx.fill();
-        if (bl === 1) {
-          ctx.fillStyle = '#efece6';
-          ctx.beginPath(); ctx.arc(ex - er * 0.25 + lx * er * 0.3, ey - eh * 0.35 + ly * eh * 0.2, er * 0.32, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#000';
-        }
-      });
-      // Boca: sorriso, ou "o" quando cutucada
-      const mxp = cx + lx * R * 0.08, myp = cy + R * 0.14 + ly * R * 0.05;
-      ctx.beginPath();
-      if (surprised > 0.25) ctx.ellipse(mxp, myp + R * 0.02, R * 0.05, R * 0.07 * surprised, 0, 0, Math.PI * 2);
-      else ctx.arc(mxp, myp - R * 0.04, R * 0.09, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.lineWidth = Math.max(2, R * 0.03); ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
-      if (surprised > 0.25) ctx.fill(); else ctx.stroke();
-    }
-
     tasks.add(t => {
       if (!current || current.key !== 'inicio' || !W) return false;
-      if (!visible(hero) && !drag) return false;
       if (reduceMotion) return false;
-      step(t); draw(t);
+      if (!visible(hero) && !drag) return false;
+      calm += (calmTo - calm) * 0.05;
+      if (resetting) {
+        let done = true;
+        pts.forEach((p, i) => {
+          const b = base[i];
+          ['hx', 'hy', 'ox', 'oy'].forEach(k => { p[k] += (b[k] - p[k]) * 0.14; if (Math.abs(b[k] - p[k]) > 0.3) done = false; });
+        });
+        if (done) { pts = base.map(p => Object.assign({}, p)); resetting = false; }
+      }
+      draw(t);
       return true;
     });
     window.addEventListener('resize', () => { clearTimeout(size._t); size._t = setTimeout(size, 120); });
-    return { size };
+    return { size, draw };
   })();
 
   /* 6. INÍCIO --------------------------------------------------------------- */
@@ -625,13 +596,23 @@
   /* Capas provisórias (usadas enquanto o projeto não tem "image") ----------- */
   const SVG = (inner, bg) => `<svg viewBox="0 0 640 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="640" height="440" fill="${bg}"/>${inner}</svg>`;
   const D_ = 'font-family="Bricolage, sans-serif"', M_ = 'font-family="Geist Mono, monospace"';
+  const A_ = 'font-family="Bricolage, sans-serif"';
   const COVERS = {
-    'nexo-finance': SVG(`<rect x="190" y="40" width="260" height="360" rx="30" fill="#FAF8F3"/><rect x="214" y="74" width="212" height="104" rx="18" fill="#D94E34"/><text x="232" y="104" fill="#FAF8F3" ${M_} font-size="11">SALDO DISPONÍVEL</text><text x="232" y="150" fill="#FAF8F3" ${D_} font-weight="800" font-size="32">R$ 28.450</text><rect x="214" y="194" width="100" height="80" rx="14" fill="#EBE6DB"/><rect x="326" y="194" width="100" height="80" rx="14" fill="#4A5D4E"/><path d="M220 340 Q270 292 320 322 T420 296" stroke="#161514" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="530" cy="110" r="58" fill="#D49B35"/><circle cx="96" cy="330" r="34" fill="#4A5D4E"/>`, '#161514'),
-    'editora-bruma': SVG(`<rect x="110" y="70" width="190" height="300" rx="4" fill="#FAF8F3"/><rect x="110" y="240" width="190" height="70" fill="#D94E34"/><text x="130" y="140" fill="#161514" ${D_} font-weight="300" font-stretch="75%" font-size="46">Cadernos</text><text x="130" y="186" fill="#161514" ${D_} font-weight="300" font-stretch="75%" font-size="46">do Vento</text><rect x="330" y="70" width="190" height="300" rx="4" fill="#161514"/><circle cx="425" cy="190" r="60" fill="#D49B35"/><text x="352" y="330" fill="#FAF8F3" ${M_} font-size="12">VOL. 12 • POESIA</text>`, '#E6E0D3'),
-    'festival-pulso': SVG(`<g stroke="#D49B35" stroke-width="3" fill="none"><circle cx="320" cy="220" r="160"/><ellipse cx="320" cy="220" rx="160" ry="62" transform="rotate(25 320 220)"/><ellipse cx="320" cy="220" rx="160" ry="62" transform="rotate(-25 320 220)"/></g><circle cx="320" cy="220" r="46" fill="#D94E34"/><text x="40" y="62" fill="#F5F2EB" ${D_} font-weight="800" font-size="30">PULSO.25</text><text x="40" y="404" fill="#D49B35" ${M_} font-size="12">AUDIO-REACTIVE STAGE &amp; WEB</text>`, '#111110'),
-    'kora-sound': SVG(`<rect x="70" y="60" width="500" height="320" rx="24" fill="#FAF8F3"/><circle cx="175" cy="180" r="48" fill="#161514"/><line x1="175" y1="180" x2="175" y2="138" stroke="#D94E34" stroke-width="5" stroke-linecap="round"/><circle cx="320" cy="180" r="48" fill="#161514"/><line x1="320" y1="180" x2="352" y2="154" stroke="#D49B35" stroke-width="5" stroke-linecap="round"/><circle cx="465" cy="180" r="48" fill="#D94E34"/><line x1="465" y1="180" x2="435" y2="154" stroke="#FAF8F3" stroke-width="5" stroke-linecap="round"/><rect x="129" y="270" width="382" height="56" rx="10" fill="#161514"/><path d="M145 298 Q200 266 255 298 T365 298 T495 298" stroke="#D49B35" stroke-width="3" fill="none"/>`, '#DDD7C8'),
-    'vertice-arquitetura': SVG(`<g stroke="#161514" stroke-width="1" opacity="0.18"><line x1="160" y1="0" x2="160" y2="440"/><line x1="320" y1="0" x2="320" y2="440"/><line x1="480" y1="0" x2="480" y2="440"/><line x1="0" y1="220" x2="640" y2="220"/></g><rect x="160" y="100" width="320" height="240" fill="#4A5D4E"/><rect x="230" y="150" width="180" height="190" fill="#FAF8F3"/><text x="320" y="255" text-anchor="middle" fill="#161514" ${D_} font-weight="800" font-size="32">VÉRTICE</text>`, '#F5F2EB'),
-    'semente-botanica': SVG(`<rect x="245" y="105" width="150" height="250" rx="26" fill="#9E5827"/><rect x="285" y="62" width="70" height="46" rx="8" fill="#161514"/><rect x="260" y="160" width="120" height="150" rx="8" fill="#FAF8F3"/><circle cx="320" cy="210" r="26" fill="#4A5D4E"/><text x="320" y="282" text-anchor="middle" fill="#161514" ${D_} font-weight="300" font-stretch="75%" font-size="30">Semente</text><circle cx="120" cy="120" r="40" fill="#D49B35"/><circle cx="520" cy="340" r="54" fill="#F5F2EB" opacity="0.9"/>`, '#4A5D4E')
+    // Esquema do template da thumb: marca na vertical, título em 2 linhas de largura igual, linha e tarja amarelas
+    'thumb-live-segunda': SVG(`<defs><linearGradient id="tb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient></defs>
+      <rect x="40" y="60" width="560" height="315" fill="url(#tb)"/>
+      <circle cx="500" cy="150" r="120" fill="#EFBE4F" opacity=".08"/>
+      <text transform="translate(108 300) rotate(-90)" fill="#fff" ${A_} font-weight="800" font-size="44" letter-spacing="2">AUVP</text>
+      <text x="138" y="196" fill="#fff" ${A_} font-weight="700" font-size="34" textLength="300" lengthAdjust="spacingAndGlyphs">TÍTULO DA LIVE</text>
+      <text x="138" y="238" fill="#fff" ${A_} font-weight="700" font-size="34" textLength="300" lengthAdjust="spacingAndGlyphs">EM DUAS LINHAS</text>
+      <rect x="138" y="252" width="300" height="3" fill="#EFBE4F"/>
+      <rect x="138" y="266" width="188" height="20" fill="#EFBE4F"/>
+      <text x="146" y="280" fill="#0d0d0d" ${M_} font-size="10" font-weight="600">ATUALIZAÇÃO DE MERCADO</text>
+      <text x="138" y="306" fill="#fff" opacity=".7" ${M_} font-size="10">SEGUNDA-FEIRA // 19 HORAS</text>
+      <g stroke="#9fd0f5" stroke-width="1" fill="none" opacity=".9"><path d="M138 152 v-10 M438 152 v-10 M138 147 H438"/><path d="M60 125 h72 M60 125 v8 M60 305 h72 M60 305 v-8" stroke-dasharray="3 3"/></g>
+      <rect x="258" y="138" width="60" height="16" rx="3" fill="#9fd0f5"/><text x="288" y="150" text-anchor="middle" fill="#0c1a24" ${M_} font-size="9">300 = 300</text>
+      <text x="40" y="44" fill="#8d8a83" ${M_} font-size="11">1920 × 1080 · ANEK LATIN</text>
+      <text x="600" y="404" text-anchor="end" fill="#8d8a83" ${M_} font-size="11">FUNDO TROCA TODA SEMANA</text>`, '#161616')
   };
   function defaultCover(p) {
     const [a = '#1a1a1a', b = '#9fd0f5', c = '#f2efe9'] = p.palette || [];
@@ -766,7 +747,7 @@
         <a href="#/trabalhos" data-cursor="@cursor.back">${tr('case.back')}</a>
         <span>${tr('case.counter', { n: pad(idx + 1), total: pad(PROJECTS.length) })}</span>
       </div>
-      <h1 class="case-title" data-flex>${p.name}</h1>
+      <h1 class="case-title">${p.name}</h1>
       <p class="case-tagline">${p.tagline}</p>
       <dl class="case-meta">
         <div><dt>${tr('case.client')}</dt><dd>${p.client}</dd></div>
@@ -788,9 +769,8 @@
         : sec(tr('case.process'), `<p class="case-text">${tr('case.processHint')}</p>`)}
       <a class="case-next" href="#/trabalhos/${next.slug}" data-cursor="@cursor.next">
         <span class="kicker">${tr('case.next')} →</span>
-        <span class="case-next__t" data-flex>${next.name}</span>
+        <span class="case-next__t">${next.name}</span>
       </a>`;
-    flexifyIn(caseEl);
     return true;
   }
   caseEl.addEventListener('click', e => {
@@ -1164,7 +1144,7 @@
         <a href="#/experimentos" data-cursor="@cursor.back">${tr('lab.back')}</a>
         <span>${tr('lab.counter', { n: pad(i + 1), total: pad(EXPS.length) })}</span>
       </div>
-      <h1 class="exp-title" data-flex>${tr(`lab.${x.key}.title`)}</h1>
+      <h1 class="exp-title">${tr(`lab.${x.key}.title`)}</h1>
       <p class="exp-desc">${tr(`lab.${x.key}.desc`)}</p>
       <div class="exp-stage" id="exp-stage"></div>
       <div class="exp-controls" id="exp-controls"></div>
@@ -1172,7 +1152,6 @@
         <a href="#/experimentos/${prev.slug}" data-cursor="@cursor.back"><span class="mono muted">← ${tr('lab.prev')}</span><b>${tr(`lab.${prev.key}.title`)}</b></a>
         <a href="#/experimentos/${next.slug}" data-cursor="@cursor.next"><span class="mono muted">${tr('lab.next')} →</span><b>${tr(`lab.${next.key}.title`)}</b></a>
       </nav>`;
-    flexifyIn(expEl);
     expStage = $('#exp-stage');
     requestAnimationFrame(() => {
       if (!expStage) return;
@@ -1356,35 +1335,33 @@
     const attrs = s => (s.url && s.url !== '#') ? `href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"` : 'href="#" data-placeholder-link';
     $$('[data-socials]').forEach(n => { n.innerHTML = list.map(s => `<a ${attrs(s)} data-cursor="@cursor.open">${esc(s.label)} ↗</a>`).join(''); });
   }
-  // Bolhinha: olhos seguem o cursor; clique = pula e sobe a página
-  const buddy = $('#to-top');
-  if (finePointer) {
-    window.addEventListener('pointermove', e => {
-      const b = buddy.getBoundingClientRect();
-      if (b.top > window.innerHeight + 200 || b.bottom < -200) return;
-      const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2), d = Math.hypot(dx, dy) || 1;
-      const k = Math.min(1, d / 200) * 2.2;
-      $$('.buddy__eye i', buddy).forEach(i => { i.style.setProperty('--ex', `${(dx / d * k).toFixed(2)}px`); i.style.setProperty('--ey', `${(dy / d * k).toFixed(2)}px`); });
-    }, { passive: true });
+  // Selo de voltar ao topo: gira um pouco mais rápido conforme a rolagem
+  const toTop = $('#to-top');
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
+  if (!reduceMotion) {
+    const ring = $('svg', toTop);
+    let rot = 0, lastSY = window.scrollY;
+    tasks.add(() => {
+      const b = toTop.getBoundingClientRect();
+      if (b.top > window.innerHeight || b.bottom < 0) return false;
+      const dy = window.scrollY - lastSY; lastSY = window.scrollY;
+      rot += 0.12 + dy * 0.25;
+      ring.style.transform = `rotate(${rot.toFixed(2)}deg)`;
+      return true;
+    });
+    window.addEventListener('scroll', wake, { passive: true });
   }
-  buddy.addEventListener('click', () => {
-    buddy.classList.remove('is-jumping'); void buddy.offsetWidth; buddy.classList.add('is-jumping');
-    setTimeout(() => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }), reduceMotion ? 0 : 320);
-  });
-  buddy.addEventListener('animationend', e => { if (e.animationName === 'jump') buddy.classList.remove('is-jumping'); });
 
   /* 13. INICIALIZAÇÃO ------------------------------------------------------- */
   // Aparece ao entrar na tela
   const revealIO = new IntersectionObserver(entries => {
     entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('is-in'); revealIO.unobserve(en.target); } });
   }, { rootMargin: '0px 0px -8% 0px' });
-  function flexifyIn(root) { $$('[data-flex]', root).forEach(flexify); }
   function afterRender() {
     $$('[data-reveal]:not(.is-in)').forEach(n => revealIO.observe(n));
     updateParallax();
     updateIntro();
-    Cursor.reset && Cursor.reset();
-    Flex.kick();
+    Cursor.reset();
   }
   function renderAll() {
     renderIntro();
@@ -1398,6 +1375,6 @@
   setLang(state.lang);
   go(location.hash || '#/inicio', { instant: true, push: false });
   loadLetterboxd();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { $$('[data-flex]').forEach(flexify); Blob.size(); afterRender(); });
-  window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { $$('[data-flex]').forEach(r => { if (r._chars) r._chars.forEach(c => { c.base = parseFloat(getComputedStyle(c.s).fontWeight) || c.base; }); }); updateParallax(); }, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { Pen.size(); afterRender(); });
+  window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(updateParallax, 150); });
 })();

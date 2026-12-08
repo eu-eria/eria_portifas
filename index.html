@@ -15,7 +15,7 @@
   <meta property="og:url" content="https://eu-eria.github.io/eria_portifas/">
   <meta property="og:image" content="https://eu-eria.github.io/eria_portifas/assets/img/og-cover.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121212'/%3E%3Ccircle cx='32' cy='33' r='19' fill='%239fd0f5'/%3E%3Cellipse cx='26' cy='31' rx='2.6' ry='3.8' fill='%23121212'/%3E%3Cellipse cx='38' cy='31' rx='2.6' ry='3.8' fill='%23121212'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121212'/%3E%3Cpath d='M14 46 C 20 18, 44 18, 50 46' fill='none' stroke='%239fd0f5' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='12' y1='22' x2='52' y2='22' stroke='%239fd0f5' stroke-width='1.6' opacity='.6'/%3E%3Crect x='27' y='17' width='10' height='10' fill='%23efece6' stroke='%239fd0f5' stroke-width='2'/%3E%3C/svg%3E">
 
   <style>
     html { background: #121212; }
@@ -39,7 +39,7 @@
        ========================================================================= -->
   <script>
   (function () {
-    var VERSAO = '2026-12-08c';
+    var VERSAO = '2026-12-09a';
     var LUGARES = [
       { base: 'assets/', js: 'assets/js/', css: 'assets/css/', fonts: 'assets/fonts/' },
       { base: '',        js: 'js/',        css: 'css/',        fonts: 'fonts/' },
@@ -68,7 +68,9 @@
         face('Bricolage', 'bricolage-latin-ext.woff2', 'font-weight:200 800;font-stretch:75% 100%;', LX) +
         face('Geist', 'geist-latin.woff2', 'font-weight:100 900;', L) +
         face('Geist', 'geist-latin-ext.woff2', 'font-weight:100 900;', LX) +
-        face('Geist Mono', 'geist-mono-latin.woff2', 'font-weight:100 900;', '');
+        face('Geist Mono', 'geist-mono-latin.woff2', 'font-weight:100 900;', '') +
+        face('Fraunces', 'fraunces-latin.woff2', 'font-weight:100 900;', L) +
+        face('Fraunces', 'fraunces-latin-ext.woff2', 'font-weight:100 900;', LX);
       var st = document.createElement('style');
       st.textContent = css;
       document.head.appendChild(st);
@@ -116,9 +118,7 @@
 </head>
 <body>
 
-  <!-- Cursor: ponto + rastro de tinta + etiqueta -->
-  <canvas id="trail" aria-hidden="true"></canvas>
-  <div id="cursor" aria-hidden="true"></div>
+  <!-- Cursor: seta de ferramenta de design (no CSS) + etiqueta que mostra a ação -->
   <div id="cursor-tag" aria-hidden="true"></div>
 
   <!-- Prévia flutuante (modo índice dos trabalhos) -->
@@ -126,18 +126,16 @@
 
   <!-- ===================== CABEÇALHO ===================== -->
   <header class="hd" id="hd">
-    <div class="hd__left">
-      <a href="#/inicio" class="hd__name" data-cursor="@nav.inicio">Éria Alencar</a>
-      <div class="hd__lang" role="group" data-i18n-aria="nav.lang">
-        <button type="button" data-lang="pt">PT</button><span aria-hidden="true">/</span><button type="button" data-lang="en">EN</button>
-      </div>
-    </div>
+    <a href="#/inicio" class="hd__name" data-cursor="@nav.inicio">Éria Alencar</a>
     <nav class="hd__nav" data-i18n-aria="nav.label">
-      <a href="#/trabalhos" data-nav="trabalhos"><sup>01</sup><span data-i18n="nav.trabalhos"></span></a>
-      <a href="#/experimentos" data-nav="experimentos"><sup>02</sup><span data-i18n="nav.experimentos"></span></a>
-      <a href="#/sobre" data-nav="sobre"><sup>03</sup><span data-i18n="nav.sobre"></span></a>
-      <a href="#/contato" data-nav="contato"><sup>04</sup><span data-i18n="nav.contato"></span></a>
+      <a href="#/trabalhos" data-nav="trabalhos"><span data-i18n="nav.trabalhos"></span></a>
+      <a href="#/experimentos" data-nav="experimentos"><span data-i18n="nav.experimentos"></span></a>
+      <a href="#/sobre" data-nav="sobre"><span data-i18n="nav.sobre"></span></a>
+      <a href="#/contato" data-nav="contato"><span data-i18n="nav.contato"></span></a>
     </nav>
+    <div class="hd__lang" role="group" data-i18n-aria="nav.lang">
+      <button type="button" data-lang="pt">PT</button><span aria-hidden="true">/</span><button type="button" data-lang="en">EN</button>
+    </div>
     <button type="button" class="hd__menu" id="menu-btn" aria-expanded="false" aria-controls="menu" data-i18n="nav.menu"></button>
   </header>
 
@@ -160,15 +158,14 @@
     <!-- ===================== INÍCIO ===================== -->
     <section id="view-inicio" class="view">
       <div class="hero" id="hero">
-        <h1 class="hero__title" id="hero-title">
-          <span class="hero__line" data-i18n="hero.l1" data-flex></span>
-          <span class="hero__line hero__line--2" data-i18n="hero.l2" data-flex></span>
-        </h1>
-        <canvas id="blob" class="hero__blob" aria-hidden="true"></canvas>
-        <div class="hero__foot">
+        <!-- Forma vetorial editável: arraste os pontos e as alças (duplo clique desfaz) -->
+        <canvas id="pen" class="hero__pen" aria-hidden="true"></canvas>
+        <div class="hero__text">
+          <h1 class="hero__title" id="hero-title">
+            <span class="hero__line" data-i18n="hero.l1"></span>
+            <span class="hero__line" data-i18n="hero.l2"></span>
+          </h1>
           <p class="hero__role" data-i18n="hero.role"></p>
-          <span class="hero__hint mono" data-i18n="hero.hint"></span>
-          <span class="hero__scroll mono"><span data-i18n="hero.scroll"></span> <span class="hero__arrow" aria-hidden="true">↓</span></span>
         </div>
       </div>
 
@@ -191,7 +188,7 @@
     <section id="view-trabalhos" class="view">
       <div class="wrap page">
         <header class="page-head">
-          <h1 class="page-title"><span data-i18n="work.title" data-flex></span><sup class="mono" data-count="works"></sup></h1>
+          <h1 class="page-title"><span data-i18n="work.title"></span><sup class="mono" data-count="works"></sup></h1>
           <div class="page-head__side">
             <p class="page-desc" data-i18n="work.desc"></p>
             <div class="toggle mono" role="group">
@@ -214,7 +211,7 @@
     <section id="view-experimentos" class="view">
       <div class="wrap page">
         <header class="page-head">
-          <h1 class="page-title"><span data-i18n="lab.title" data-flex></span><sup class="mono" data-count="exps"></sup></h1>
+          <h1 class="page-title"><span data-i18n="lab.title"></span><sup class="mono" data-count="exps"></sup></h1>
           <div class="page-head__side"><p class="page-desc" data-i18n="lab.desc"></p></div>
         </header>
         <div id="lab-field" class="field"></div>
@@ -279,7 +276,7 @@
       <div class="wrap page contact">
         <div class="contact__intro">
           <p class="kicker" data-i18n="contact.kicker"></p>
-          <h1 class="page-title page-title--md" data-i18n="contact.title" data-flex></h1>
+          <h1 class="page-title page-title--md" data-i18n="contact.title"></h1>
           <p class="muted" data-i18n="contact.desc"></p>
           <button type="button" class="email" data-copy-email data-cursor="@cursor.copy">
             <span data-email></span><span class="email__status mono" data-copy-status data-i18n="contact.copy"></span>
@@ -310,29 +307,32 @@
     </section>
   </main>
 
-  <!-- ===================== RODAPÉ ===================== -->
+  <!-- ===================== RODAPÉ =====================
+       Em Experimentos e Sobre o rodapé fica compacto (sem a chamada de contato). -->
   <footer class="ft">
-    <div class="wrap">
-      <div class="ft__cta">
-        <p class="kicker" data-i18n="footer.kicker"></p>
-        <a href="#/contato" class="ft__big" data-cursor="@nav.contato"><span data-i18n="footer.title" data-flex></span></a>
-        <button type="button" class="email email--sm" data-copy-email data-cursor="@cursor.copy">
-          <span data-email></span><span class="email__status mono" data-copy-status data-i18n="contact.copy"></span>
-        </button>
-      </div>
-      <div class="ft__row mono">
+    <div class="wrap ft__cta">
+      <p class="kicker" data-i18n="footer.kicker"></p>
+      <a href="#/contato" class="ft__big" data-cursor="@nav.contato"><span data-i18n="footer.title"></span></a>
+      <button type="button" class="email email--sm" data-copy-email data-cursor="@cursor.copy">
+        <span data-email></span><span class="email__status mono" data-copy-status data-i18n="contact.copy"></span>
+      </button>
+    </div>
+    <div class="ft__base">
+      <!-- ✎ EDITAR: seu nome em letras grandes, ao fundo -->
+      <div class="ft__word" aria-hidden="true">Éria Alencar</div>
+      <div class="wrap ft__row mono">
         <div class="inline-links" data-socials></div>
-        <span data-i18n="footer.rights"></span>
-        <span class="muted" data-i18n="footer.colophon"></span>
-        <!-- Bolhinha: a mascote que leva de volta ao topo -->
-        <button type="button" class="buddy" id="to-top" data-cursor="@cursor.top" data-i18n-aria="footer.top">
-          <span class="buddy__body"><span class="buddy__eye"><i></i></span><span class="buddy__eye"><i></i></span><span class="buddy__mouth"></span></span>
-          <span class="buddy__shadow" aria-hidden="true"></span>
+        <span class="ft__rights" data-i18n="footer.rights"></span>
+        <!-- Volta ao topo: selo de texto girando -->
+        <button type="button" class="totop" id="to-top" data-cursor="@cursor.top" data-i18n-aria="footer.top">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs><path id="totop-ring" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs>
+            <text textLength="228" lengthAdjust="spacing"><textPath href="#totop-ring" textLength="228" lengthAdjust="spacing" data-i18n="footer.topRing"></textPath></text>
+          </svg>
+          <span class="totop__arrow" aria-hidden="true">↑</span>
         </button>
       </div>
     </div>
-    <!-- ✎ EDITAR: seu nome em letras gigantes no fim da página -->
-    <div class="ft__word" aria-hidden="true" data-flex="down">Éria Alencar</div>
   </footer>
 </body>
 </html>
