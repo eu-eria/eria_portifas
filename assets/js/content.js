@@ -193,7 +193,10 @@ window.STRINGS = {
     home: {
       selKicker: 'Trabalhos selecionados',
       viewAll: 'Ver todos os trabalhos',
-      labLine: 'E quando ninguém está pedindo nada, eu invento <a href="#/experimentos" data-cursor="@cursor.enter">experimentos</a> [[estrela]]'
+      labKicker: 'Fora do briefing',
+      labTitle: 'Brinque com os <em>experimentos</em>',
+      labText: 'Quando ninguém está pedindo nada, eu invento: tipografia, cor, física e código. Estão todos rodando agora, é só escolher um.',
+      labCta: 'Abrir o laboratório'
     },
 
     work: {
@@ -320,7 +323,10 @@ window.STRINGS = {
     home: {
       selKicker: 'Selected work',
       viewAll: 'See all work',
-      labLine: 'And when nobody is asking for anything, I make up <a href="#/experimentos" data-cursor="@cursor.enter">experiments</a> [[estrela]]'
+      labKicker: 'Off the brief',
+      labTitle: 'Play with the <em>experiments</em>',
+      labText: 'When nobody is asking for anything, I make things up: type, colour, physics and code. They are all running right now, just pick one.',
+      labCta: 'Open the lab'
     },
 
     work: {

@@ -108,9 +108,6 @@
     $$('[data-i18n-ph]').forEach(n => n.setAttribute('placeholder', plain(n.dataset.i18nPh)));
     $$('[data-i18n-aria]').forEach(n => n.setAttribute('aria-label', plain(n.dataset.i18nAria)));
     $$('[data-email]').forEach(n => { n.textContent = SITE.email || ''; });
-    $$('[data-count="works"]').forEach(n => { n.textContent = `(${pad(REAL.length)})`; });
-    $$('[data-count="feat"]').forEach(n => { n.textContent = `(${pad(PROJECTS.filter(p => p.featured).length)})`; });
-    $$('[data-count="exps"]').forEach(n => { n.textContent = `(${pad(EXPS.length)})`; });
   }
 
   function setLang(lang) {
@@ -193,6 +190,7 @@
     updateNav(p.key);
     updateTitle();
     if (p.key === 'experimentos') mountField();
+    if (p.key === 'inicio') mountStrip();
     const keep = ['inicio', 'trabalhos', 'experimentos'].includes(p.key);
     window.scrollTo(0, keep ? (scrollMemory[sig] || 0) : 0);
     showHeader();
@@ -202,6 +200,7 @@
       if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
     document.body.classList.toggle('ft-compact', ['experimentos', 'exp', 'sobre'].includes(p.key));
+    document.body.classList.toggle('ft-case', p.key === 'case');
     requestAnimationFrame(() => { afterRender(); wake(); });
   }
 
@@ -315,7 +314,6 @@
   function renderIntro() {
     introEl.innerHTML = shapes(tr('intro.text'));
     wordify(introEl);
-    $('#lab-line').innerHTML = shapes(tr('home.labLine'));
     $$('.shape--bola').forEach(s => s.addEventListener('pointerenter', () => {
       const c = s.querySelector('circle');
       c.style.fill = SHAPE_COLORS[(SHAPE_COLORS.indexOf(c.style.fill) + 1 + Math.floor(Math.random() * 4)) % SHAPE_COLORS.length];
@@ -335,7 +333,7 @@
 
   /* Capas provisórias (usadas enquanto o projeto não tem "image") ----------- */
   const SVG = (inner, bg) => `<svg viewBox="0 0 640 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="640" height="440" fill="${bg}"/>${inner}</svg>`;
-  const D_ = 'font-family="Bricolage, sans-serif"', M_ = 'font-family="Geist Mono, monospace"';
+  const D_ = 'font-family="Elms Sans, sans-serif"';
   const COVERS = {};
   function defaultCover(p) {
     const [a = '#1a1a1a', b = '#9fd0f5', c = '#f2efe9'] = p.palette || [];
@@ -367,7 +365,8 @@
     $$('.view.is-active .art[data-speed]').forEach(a => {
       const r = a.getBoundingClientRect();
       if (r.bottom < -100 || r.top > vh + 100) return;
-      const off = ((r.top + r.height / 2) - vh / 2) * -parseFloat(a.dataset.speed);
+      const lim = r.height * 0.03;   // nunca passa da sobra da imagem (sem faixa vazia)
+      const off = clamp(((r.top + r.height / 2) - vh / 2) * -parseFloat(a.dataset.speed), -lim, lim);
       a.firstElementChild.style.transform = `translate3d(0, ${off.toFixed(1)}px, 0)`;
     });
   }
@@ -383,7 +382,7 @@
         <div class="soon proj__a"><span class="mono">${tr('work.soon')}</span></div>
         <div class="proj__text">
           <h3 class="proj__title">${p.name}</h3>
-          <div class="proj__meta mono"><span>${pad(i + 1)} / ${pad(total)}</span><b>${fmt(p.tagline)}</b></div>
+          <div class="proj__meta mono"><b>${fmt(p.tagline)}</b></div>
         </div>
       </div>`;
   }
@@ -396,7 +395,7 @@
         ${artBox(rawP, 'proj__b', 0.16, 'b')}
         <div class="proj__text">
           <h3 class="proj__title">${p.name}</h3>
-          <div class="proj__meta mono"><span>${pad(i + 1)} / ${pad(total)}</span><b>${p.tagline}</b><span>${tr('work.cats.' + p.category)}</span><span>${p.year}</span></div>
+          <div class="proj__meta mono"><b>${p.tagline}</b><span>${tr('work.cats.' + p.category)}</span><span>${p.year}</span></div>
         </div>
       </a>`;
   }
@@ -409,7 +408,6 @@
       <a class="feat__item feat__item--${i % 4}" href="#/trabalhos/${p.slug}" data-cursor="@cursor.view" data-reveal>
         ${artBox(rawP, 'feat__img', 0.04, 'a')}
         <div class="feat__cap">
-          <span class="mono muted">${pad(i + 1)}</span>
           <h3 class="feat__name">${p.name}</h3>
           <span class="feat__tag">${p.tagline}</span>
           <span class="mono muted feat__meta">${tr('work.cats.' + p.category)} · ${p.year}</span>
@@ -432,13 +430,11 @@
         const p = loc(rawP);
         if (rawP.placeholder) return `
         <div class="idx-row idx-row--soon">
-          <span class="idx-row__n mono">${pad(i + 1)}</span>
           <span class="idx-row__t">${p.name}</span>
           <span class="idx-row__m mono">${tr('work.soon')}</span>
         </div>`;
         return `
         <a class="idx-row" href="#/trabalhos/${p.slug}" data-peek="${i}" data-cursor="@cursor.view">
-          <span class="idx-row__n mono">${pad(i + 1)}</span>
           <span class="idx-row__t">${p.name}</span>
           <span class="idx-row__m mono">${tr('work.cats.' + p.category)} · ${p.year}</span>
           <span class="idx-row__art art"><span class="art__z">${coverInner(rawP)}</span></span>
@@ -492,7 +488,7 @@
   function renderCase(slug) {
     const idx = REAL.findIndex(p => p.slug === slug);
     if (idx === -1) return false;
-    const rawP = REAL[idx], p = loc(rawP), next = loc(REAL[(idx + 1) % REAL.length]);
+    const rawP = REAL[idx], p = loc(rawP), rawNext = REAL[(idx + 1) % REAL.length], next = loc(rawNext);
     const gallery = (rawP.gallery || []).filter(Boolean);
     const quote = fmt(p.testimonial || '');
     const sec = (label, body) => `<section class="case-sec" data-reveal><h2>${label}</h2><div>${body}</div></section>`;
@@ -500,7 +496,6 @@
     caseEl.innerHTML = `
       <div class="case-top mono">
         <a href="#/trabalhos" data-cursor="@cursor.back">${tr('case.back')}</a>
-        <span>${tr('case.counter', { n: pad(idx + 1), total: pad(REAL.length) })}</span>
       </div>
       <h1 class="case-title">${p.name}</h1>
       <p class="case-tagline">${p.tagline}</p>
@@ -515,7 +510,7 @@
       ${sec(tr('case.solution'), `<p class="case-text">${fmt(p.solution)}</p>${rawP.link
         ? `<a class="case-live mono" href="${esc(rawP.link)}" target="_blank" rel="noopener noreferrer" data-cursor="@cursor.open">${tr('case.live')}</a>`
         : `<p class="case-live">${tr('case.liveHint')}</p>`}`)}
-      ${sec(tr('case.results'), `<div class="results">${(p.results || []).map((r, i) => `<p class="result"><span>${pad(i + 1)}</span>${fmt(r)}</p>`).join('')}</div>`)}
+      ${sec(tr('case.results'), `<div class="results">${(p.results || []).map((r, i) => `<p class="result">${fmt(r)}</p>`).join('')}</div>`)}
       ${sec(`${tr('case.palette')}<span class="copied" aria-live="polite">${tr('case.copied')}</span>`,
         `<div class="swatches">${(rawP.palette || []).map(hex => `<button type="button" class="swatch" data-copy-hex="${hex}" data-cursor="@cursor.copy"><i style="background:${hex}"></i>${hex}</button>`).join('')}</div>`)}
       ${quote ? sec(tr('case.quote'), `<blockquote class="quote">${quote}</blockquote>`) : ''}
@@ -523,8 +518,11 @@
         ? sec(tr('case.process'), `<div class="gallery">${gallery.map(src => `<img src="${esc(asset(src))}" alt="${esc(strip(p.name))}" loading="lazy" decoding="async">`).join('')}</div>`)
         : sec(tr('case.process'), `<p class="case-text">${tr('case.processHint')}</p>`)}
       <a class="case-next" href="#/trabalhos/${next.slug}" data-cursor="@cursor.next">
-        <span class="kicker">${tr('case.next')} →</span>
-        <span class="case-next__t">${next.name}</span>
+        ${artBox(rawNext, 'case-next__art', 0, 'a')}
+        <span class="case-next__text">
+          <span class="kicker">${tr('case.next')} →</span>
+          <span class="case-next__t">${next.name}</span>
+        </span>
       </a>`;
     return true;
   }
@@ -695,7 +693,7 @@
         ctx.fillStyle = '#efece6'; ctx.beginPath(); ctx.arc(ax, ay, 6 * s, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#9fd0f5'; ctx.beginPath(); ctx.arc(nx, ny, 28 * s, 0, Math.PI * 2); ctx.fill();
         if (!o.mini) {
-          ctx.fillStyle = '#0c1a24'; ctx.font = `600 ${Math.round(11 * s)}px "Geist Mono", monospace`; ctx.textAlign = 'center';
+          ctx.fillStyle = '#0c1a24'; ctx.font = `600 ${Math.round(11 * s)}px "Elms Sans", sans-serif`; ctx.textAlign = 'center';
           ctx.fillText(plain('lab.spring.pull'), nx, ny + 4 * s);
         }
         return true;
@@ -717,7 +715,7 @@
     let pi = 0, tx = 0.5, ty = 0.5, hover = false, nameEl = null;
     const draw = () => {
       const v = POSTERS[pi];
-      art.innerHTML = `<svg viewBox="0 0 270 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="270" height="360" fill="${v.bg}"/><path d="M35 290 A 100 100 0 0 1 235 290 Z" fill="${v.c1}"/><circle cx="135" cy="140" r="40" fill="${v.c2}"/><rect x="22" y="300" width="226" height="2" fill="${v.c1}"/><text x="22" y="38" fill="${v.c1}" font-family="Geist Mono, monospace" font-size="10">BR // MODERNISMO</text><text x="22" y="336" fill="${v.c1}" font-family="Bricolage, sans-serif" font-weight="800" font-size="22">FORMA PURA</text></svg>`;
+      art.innerHTML = `<svg viewBox="0 0 270 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="270" height="360" fill="${v.bg}"/><path d="M35 290 A 100 100 0 0 1 235 290 Z" fill="${v.c1}"/><circle cx="135" cy="140" r="40" fill="${v.c2}"/><rect x="22" y="300" width="226" height="2" fill="${v.c1}"/><text x="22" y="38" fill="${v.c1}" font-family="Elms Sans, sans-serif" font-size="10">BR // MODERNISMO</text><text x="22" y="336" fill="${v.c1}" font-family="Elms Sans, sans-serif" font-weight="800" font-size="22">FORMA PURA</text></svg>`;
       if (nameEl) nameEl.textContent = arr('lab.poster.names')[pi] || '';
     };
     const next = () => { pi = (pi + 1) % POSTERS.length; draw(); };
@@ -874,9 +872,8 @@
     field.innerHTML = EXPS.map((x, i) => `
       <a class="lab-item" href="#/experimentos/${x.slug}" data-cursor="@cursor.enter" data-i="${i}"
          style="--x:${x.pos.x}%;--y:${x.pos.y}%;--w:${x.pos.w}%;--r:${x.pos.r}deg;--ar:${x.ar}">
-        <span class="lab-item__n" aria-hidden="true">${pad(i + 1)}</span>
         <div class="lab-item__frame"></div>
-        <div class="lab-item__cap"><span class="mono">EXP ${pad(i + 1)}</span><b>${tr(`lab.${x.key}.title`)}</b></div>
+        <div class="lab-item__cap"><b>${tr(`lab.${x.key}.title`)}</b></div>
         <p class="lab-item__d">${tr(`lab.${x.key}.desc`)}</p>
       </a>`).join('');
     fieldMounted = false;
@@ -900,6 +897,38 @@
     minis.forEach(m => { if (visible(m.frame)) m.inst.tick(t); });
     return minis.length > 0;
   });
+  // Início: fita com uma prévia viva de cada experimento (chamada para Experimentos)
+  const labStrip = $('#lab-strip');
+  const stripMinis = [];
+  let stripMounted = false;
+  function renderStrip() {
+    stripMinis.forEach(m => { m.inst.destroy(); unwatch(m.frame); });
+    stripMinis.length = 0;
+    labStrip.innerHTML = EXPS.map(x => `
+      <a class="labcta__tile" href="#/experimentos/${x.slug}" data-cursor="@cursor.play">
+        <div class="labcta__frame"></div>
+        <span class="labcta__name">${tr(`lab.${x.key}.title`)}</span>
+      </a>`).join('');
+    stripMounted = false;
+    if (current && current.key === 'inicio') mountStrip();
+  }
+  function mountStrip() {
+    if (stripMounted) return;
+    stripMounted = true;
+    requestAnimationFrame(() => {
+      $$('.labcta__frame', labStrip).forEach((frame, i) => {
+        stripMinis.push({ inst: EXPS[i].make(frame, { mini: true }), frame });
+        watch(frame);
+      });
+      wake();
+    });
+  }
+  tasks.add(t => {
+    if (!current || current.key !== 'inicio' || reduceMotion) return false;
+    stripMinis.forEach(m => { if (visible(m.frame)) m.inst.tick(t); });
+    return stripMinis.length > 0;
+  });
+
   // Parallax com o mouse + destaque do item sob o cursor
   if (finePointer) {
     let q = false, fx = 0, fy = 0;
@@ -943,7 +972,6 @@
     expEl.innerHTML = `
       <div class="exp-top mono">
         <a href="#/experimentos" data-cursor="@cursor.back">${tr('lab.back')}</a>
-        <span>${tr('lab.counter', { n: pad(i + 1), total: pad(EXPS.length) })}</span>
       </div>
       <h1 class="exp-title">${tr(`lab.${x.key}.title`)}</h1>
       <p class="exp-desc">${tr(`lab.${x.key}.desc`)}</p>
@@ -1002,7 +1030,7 @@
       <rect width="200" height="300" fill="#1d1a16"/>
       <circle cx="${60 + (n % 80)}" cy="${90 + (n % 50)}" r="70" fill="${c1}"/>
       <rect x="0" y="210" width="200" height="90" fill="${c2}" opacity=".9"/>
-      ${words.map((w, i) => `<text x="14" y="${238 + i * 22}" font-family="Bricolage, sans-serif" font-weight="800" font-size="20" fill="#1d1a16">${esc(w)}</text>`).join('')}
+      ${words.map((w, i) => `<text x="14" y="${238 + i * 22}" font-family="Elms Sans, sans-serif" font-weight="800" font-size="20" fill="#1d1a16">${esc(w)}</text>`).join('')}
     </svg>`;
   }
   function paintTicket(d) {
@@ -1139,6 +1167,19 @@
   // Selo de voltar ao topo: gira um pouco mais rápido conforme a rolagem
   const toTop = $('#to-top');
   toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
+  // Estrela animada no centro do selo: só carrega e toca quando o rodapé aparece
+  const star = $('.totop__star video', toTop);
+  if (star) {
+    star.poster = asset('assets/img/ui/estrela.jpg');
+    if (!reduceMotion) {
+      new IntersectionObserver(([en]) => {
+        if (en.isIntersecting) {
+          if (!star.src) star.src = asset(star.dataset.src);
+          const pl = star.play(); if (pl && pl.catch) pl.catch(() => {});
+        } else star.pause();
+      }, { rootMargin: '200px' }).observe(toTop);
+    }
+  }
   if (!reduceMotion) {
     const ring = $('svg', toTop);
     let rot = 0, lastSY = window.scrollY;
@@ -1169,6 +1210,7 @@
     renderFeatured();
     renderWorks();
     renderField();
+    renderStrip();
     renderAbout();
     renderSocials();
   }

@@ -39,7 +39,7 @@
        ========================================================================= -->
   <script>
   (function () {
-    var VERSAO = '2026-12-09b';
+    var VERSAO = '2026-12-09c';
     var LUGARES = [
       { base: 'assets/', js: 'assets/js/', css: 'assets/css/', fonts: 'assets/fonts/' },
       { base: '',        js: 'js/',        css: 'css/',        fonts: 'fonts/' },
@@ -57,18 +57,10 @@
     }
     function fontes(pasta) {
       var u = function (arq) { return "url('" + pasta + arq + "?v=" + VERSAO + "')"; };
-      var face = function (familia, arq, extra, faixa) {
-        return "@font-face{font-family:'" + familia + "';font-style:normal;font-display:swap;" + extra +
-          "src:" + u(arq) + " format('woff2-variations')," + u(arq) + " format('woff2');" +
-          (faixa ? "unicode-range:" + faixa + ";" : "") + "}";
-      };
-      var L = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD', LX = 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF';
+      // Elms Sans (variável, pesos 100–900) em normal e itálico: a única fonte do site
       var css =
-        face('Bricolage', 'bricolage-latin.woff2', 'font-weight:200 800;font-stretch:75% 100%;', L) +
-        face('Bricolage', 'bricolage-latin-ext.woff2', 'font-weight:200 800;font-stretch:75% 100%;', LX) +
-        face('Geist', 'geist-latin.woff2', 'font-weight:100 900;', L) +
-        face('Geist', 'geist-latin-ext.woff2', 'font-weight:100 900;', LX) +
-        face('Geist Mono', 'geist-mono-latin.woff2', 'font-weight:100 900;', '');
+        "@font-face{font-family:'Elms Sans';font-style:normal;font-weight:100 900;font-display:swap;src:" + u('elms-sans.woff2') + " format('woff2-variations')," + u('elms-sans.woff2') + " format('woff2');}" +
+        "@font-face{font-family:'Elms Sans';font-style:italic;font-weight:100 900;font-display:swap;src:" + u('elms-sans-italic.woff2') + " format('woff2-variations')," + u('elms-sans-italic.woff2') + " format('woff2');}";
       var st = document.createElement('style');
       st.textContent = css;
       document.head.appendChild(st);
@@ -150,21 +142,30 @@
       </div>
 
       <div class="wrap sel">
-        <p class="kicker" data-reveal><span data-i18n="home.selKicker"></span> <span class="mono muted" data-count="feat"></span></p>
+        <p class="kicker" data-reveal><span data-i18n="home.selKicker"></span></p>
         <div id="featured" class="feat"></div>
-        <a href="#/trabalhos" class="big-link" data-reveal data-cursor="@cursor.enter"><span data-i18n="home.viewAll"></span> <sup class="mono" data-count="works"></sup> <span class="big-link__arrow" aria-hidden="true">→</span></a>
+        <a href="#/trabalhos" class="big-link" data-reveal data-cursor="@cursor.enter"><span data-i18n="home.viewAll"></span> <span class="big-link__arrow" aria-hidden="true">→</span></a>
       </div>
 
-      <div class="wrap lab-line" data-reveal>
-        <p id="lab-line"></p>
-      </div>
+      <!-- Chamada para os Experimentos: título grande + prévias vivas -->
+      <section class="wrap labcta" data-reveal>
+        <a href="#/experimentos" class="labcta__head" data-cursor="@cursor.enter">
+          <p class="kicker" data-i18n="home.labKicker"></p>
+          <h2 class="labcta__title" data-i18n="home.labTitle"></h2>
+          <div class="labcta__row">
+            <p class="labcta__text" data-i18n="home.labText"></p>
+            <span class="labcta__go mono"><span data-i18n="home.labCta"></span> <i aria-hidden="true">→</i></span>
+          </div>
+        </a>
+        <div class="labcta__strip" id="lab-strip"></div>
+      </section>
     </section>
 
     <!-- ===================== TRABALHOS ===================== -->
     <section id="view-trabalhos" class="view">
       <div class="wrap page">
         <header class="page-head">
-          <h1 class="page-title"><span data-i18n="work.title"></span><sup class="mono" data-count="works"></sup></h1>
+          <h1 class="page-title"><span data-i18n="work.title"></span></h1>
           <div class="page-head__side">
             <p class="page-desc" data-i18n="work.desc"></p>
             <div class="toggle mono" role="group">
@@ -187,7 +188,7 @@
     <section id="view-experimentos" class="view">
       <div class="wrap page">
         <header class="page-head">
-          <h1 class="page-title"><span data-i18n="lab.title"></span><sup class="mono" data-count="exps"></sup></h1>
+          <h1 class="page-title"><span data-i18n="lab.title"></span></h1>
           <div class="page-head__side"><p class="page-desc" data-i18n="lab.desc"></p></div>
         </header>
         <div id="lab-field" class="field"></div>
@@ -308,7 +309,8 @@
             <defs><path id="totop-ring" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs>
             <text textLength="228" lengthAdjust="spacing"><textPath href="#totop-ring" textLength="228" lengthAdjust="spacing" data-i18n="footer.topRing"></textPath></text>
           </svg>
-          <span class="totop__arrow" aria-hidden="true">↑</span>
+          <!-- ✎ Animação da estrela no centro (assets/img/ui/estrela.mp4) -->
+          <span class="totop__star" aria-hidden="true"><video data-src="assets/img/ui/estrela.mp4" poster="assets/img/ui/estrela.jpg" muted loop playsinline preload="none"></video></span>
         </button>
       </div>
     </div>

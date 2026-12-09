@@ -16,12 +16,13 @@ eria_portifas/                 ← raiz do repositório
     ├── js/
     │   ├── content.js         ← TODOS os textos, projetos, links e o Letterboxd (PT e EN)
     │   └── main.js            ← funcionamento (não precisa mexer)
-    ├── fonts/                 ← Bricolage Grotesque e Geist (licença OFL, já inclusas)
+    ├── fonts/                 ← Elms Sans, normal e itálica, pesos 100 a 900 (licença OFL, já inclusa)
     └── img/
         ├── favicon.svg        ← ícone da aba do navegador
         ├── og-cover.jpg       ← imagem que aparece ao compartilhar o link
         ├── projetos/          ← capas e imagens dos projetos (Private Day 2026 e 2027 e The Buena já estão aqui)
         ├── experimentos/      ← a imagem da carta
+        ├── ui/                ← a estrela animada do selo "voltar ao topo"
         └── sobre/             ← sua foto da aba Sobre
 ```
 
@@ -74,7 +75,7 @@ Para trocar só um arquivo (por exemplo `content.js`), entre na pasta dele no Gi
 - **Letterboxd:** escreva seu usuário em `letterboxd.user`. O ingresso da aba Sobre passa a mostrar sozinho a sua última review. A busca usa serviços gratuitos que leem o RSS do Letterboxd; se eles falharem, aparece o filme que estiver em `letterboxd.fallback`.
 - **Projetos:** cada projeto tem `image` (capa) e `gallery` (a primeira imagem da galeria aparece como detalhe ao lado da capa). Campo vazio = arte provisória. Os que têm `featured: true` aparecem no Início.
 - **Formas no texto de apresentação:** em `intro.text` dá para usar `[[bola]]`, `[[quadrado]]`, `[[rabisco]]` e `[[estrela]]`.
-- **Destaques:** `<em>palavra</em>` deixa a palavra azul e fina (Geist Light).
+- **Destaques:** `<em>palavra</em>` deixa a palavra azul, fina e em itálico (Elms Sans Light Italic).
 - **Cores:** variáveis no topo de `assets/css/style.css`.
 - **Nomes de arquivo:** o GitHub Pages diferencia maiúsculas de minúsculas. Use sempre minúsculas, sem espaços nem acentos.
 
@@ -84,7 +85,9 @@ Para trocar só um arquivo (por exemplo `content.js`), entre na pasta dele no Gi
 - **Navegação:** o nome fica no alto à esquerda e os três tópicos (Trabalhos, Experimentos, Sobre) ficam fixos no canto inferior direito. O PT/EN está no rodapé.
 - **Capa em vídeo:** um projeto pode ter `video` (mp4 curto, sem som) além de `image`; a imagem aparece enquanto o vídeo carrega. Veja o projeto The Buena.
 - **Espaço reservado:** um projeto com `placeholder: true` aparece como "Em breve" na aba Trabalhos e não abre página. Troque pelo projeto de verdade quando tiver.
-- **Rodapé:** em Experimentos e Sobre ele fica compacto, sem a chamada de contato (classe `ft-compact`, aplicada no `main.js`).
+- **Rodapé:** em Experimentos e Sobre ele fica compacto, sem a chamada de contato (classe `ft-compact`). Dentro de um projeto, o "Vamos conversar" aparece bem pequeno (classe `ft-case`). O selo "voltar ao topo" tem a estrela animada no centro (`assets/img/ui/estrela.mp4`).
+- **Chamada para Experimentos (Início):** título grande e uma prévia viva de cada experimento. Textos em `home.labKicker`, `home.labTitle` e `home.labText`.
+- **Respiro entre as dobras:** a variável `--fold` no topo do `style.css` controla o espaço entre as seções.
 
 ## Como ver no seu computador
 
@@ -92,4 +95,4 @@ Abra o `index.html` no navegador, ou use a extensão **Live Server** do VS Code.
 
 ## Licença
 
-Uso pessoal. Todo o conteúdo visual e textual pertence a Éria Alencar. As fontes Bricolage Grotesque e Geist são distribuídas sob a SIL Open Font License (arquivos em `assets/fonts/`).
+Uso pessoal. Todo o conteúdo visual e textual pertence a Éria Alencar. A fonte Elms Sans é distribuída sob a SIL Open Font License (arquivo em `assets/fonts/`).
