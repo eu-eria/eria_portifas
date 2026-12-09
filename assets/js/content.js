@@ -7,7 +7,7 @@
       Com SHOW_EDIT_HINTS = true eles aparecem destacados em azul no site.
       Substitua pelo seu texto (apague as chaves junto).
       Com SHOW_EDIT_HINTS = false, os marcadores que sobrarem somem do site.
-   3. Dentro dos textos pode usar <em>destaque</em> (sai em azul, na fonte Fraunces),
+   3. Dentro dos textos pode usar <em>destaque</em> (sai em azul, fino),
       <strong>negrito</strong> e <br>.
    4. No texto de apresentação (intro.text) dá para usar formas pequenas no meio
       das palavras: [[bola]], [[quadrado]], [[rabisco]] e [[estrela]].
@@ -63,6 +63,7 @@ window.PROJECTS = [
     slug: 'private-day-2027', featured: true, year: '2026', category: 'web',
     image: 'assets/img/projetos/private-day-2027-capa.jpg',
     gallery: [
+      'assets/img/projetos/private-day-2027-festa.jpg',
       'assets/img/projetos/private-day-2027-noite.jpg',
       'assets/img/projetos/private-day-2027-ingresso.jpg',
       'assets/img/projetos/private-day-2027-isopor.jpg',
@@ -95,6 +96,7 @@ window.PROJECTS = [
     slug: 'private-day-2026', featured: true, year: '2026', category: 'web',
     image: 'assets/img/projetos/private-day-2026-capa.jpg',
     gallery: [
+      'assets/img/projetos/private-day-2026-festa.jpg',
       'assets/img/projetos/private-day-2026-ingressos.jpg',
       'assets/img/projetos/private-day-2026-topo.jpg',
       'assets/img/projetos/private-day-2026-palco.jpg'
@@ -123,29 +125,43 @@ window.PROJECTS = [
     }
   },
   {
-    slug: 'thumb-live-segunda', featured: true, year: '2026', category: 'brand',
-    image: '', gallery: [], link: '',
-    palette: ['#0d0d0d', '#ffffff', '#EFBE4F', '#1B1B1B'],
+    // ✎ A The Buena terá dois projetos; este é o primeiro (rótulo + LED)
+    slug: 'the-buena', featured: true, year: '2026', category: 'pack',
+    image: 'assets/img/projetos/the-buena-led.jpg',        // capa parada (aparece enquanto o vídeo carrega)
+    video: 'assets/img/projetos/the-buena-led.mp4',        // capa em vídeo, em loop e sem som
+    gallery: [
+      'assets/img/projetos/the-buena-arte.jpg',
+      'assets/img/projetos/the-buena-rotulo.jpg'
+    ],
+    link: '',
+    palette: ['#0d0d0d', '#f6e7cc', '#f2a516', '#e0541b', '#23656f', '#5b8a3b'],
     pt: {
-      name: 'Atualização de Mercado', tagline: 'Sistema de capas para a live de segunda',
-      client: 'AUVP', role: 'Design do sistema visual',
-      deliverables: ['Template 1920 × 1080', 'Regras de título e de marca', 'Fundos por tema'],
-      summary: 'Capa da live semanal de segunda, às 19h: um tema novo toda semana, com a mesma estrutura.',
-      challenge: 'Toda semana a live tem um assunto diferente, e a capa precisa sair rápido sem perder a cara de série.',
-      solution: 'Um conjunto curto de regras: a marca AUVP na vertical à esquerda, o título sempre em duas linhas da mesma largura e centralizado com a marca, a linha e a tarja amarelas com "Atualização de Mercado" e "Segunda-feira // 19 horas", tudo em Anek Latin. Só o fundo muda: uma imagem fotorrealista em 16:9 ligada ao tema da semana.',
-      results: ['{{✎ Um resultado: tempo para produzir uma capa, semanas no ar…}}'],
+      name: 'The Buena', tagline: 'Rótulo da edição especial com a AUVP',
+      client: 'The Buena Hard Seltzer · AUVP', role: '{{✎ seu papel: ilustração, rótulo, animação…}}',
+      deliverables: ['Rótulo da lata de 355 ml', 'Animação em loop para LED 360 (1520 × 560)'],
+      summary: 'Edição especial do hard seltzer The Buena feita com a AUVP: o rótulo da lata e a versão animada que roda em volta de um painel de LED 360.',
+      challenge: 'Fazer caber na mesma lata quatro marcas, todas as informações obrigatórias de uma bebida e uma imagem forte o bastante para ser lida de longe, girando num painel.',
+      solution: 'A frente da lata virou um cartaz dos anos 70: um arco com a marca no topo, um casal dançando com um globo espelhado no lugar da cabeça, uma explosão amarela e a pista quadriculada. Na lateral, o sabor ganhou tom de piada, "Tangerina & limão & paz & ódio.", e as informações legais ficaram em colunas verticais. No LED, o rótulo se repete e desliza sem fim, como a lata girando.',
+      results: ['{{✎ Um resultado ou o contexto: onde a lata e o LED apareceram}}'],
       testimonial: ''
     },
     en: {
-      name: 'Market Update', tagline: 'A cover system for the Monday live',
-      client: 'AUVP', role: 'Visual system design',
-      deliverables: ['1920 × 1080 template', 'Title and logo rules', 'Theme backgrounds'],
-      summary: 'Cover for the weekly Monday live, at 7 pm: a new topic every week, with the same structure.',
-      challenge: 'Every week the live has a different subject, and the cover has to be made fast without losing the feel of a series.',
-      solution: 'A short set of rules: the AUVP logo set vertically on the left, the title always in two lines of the same width and centred with the logo, the yellow rule and band reading "Market Update" and "Monday // 7 pm", all in Anek Latin. Only the background changes: a photorealistic 16:9 image tied to the week\'s topic.',
-      results: ['{{✎ One result: time to produce a cover, weeks on air…}}'],
+      name: 'The Buena', tagline: 'Special-edition label with AUVP',
+      client: 'The Buena Hard Seltzer · AUVP', role: '{{✎ your role: illustration, label, animation…}}',
+      deliverables: ['355 ml can label', 'Looping animation for a 360 LED (1520 × 560)'],
+      summary: 'A special edition of The Buena hard seltzer made with AUVP: the can label and the animated version that runs around a 360 LED panel.',
+      challenge: 'Fit four brands, all the mandatory drink information and an image strong enough to read from afar, spinning on a panel, onto a single can.',
+      solution: 'The front of the can became a 1970s poster: an arch with the logo on top, a dancing couple with a mirror ball for a head, a yellow burst and a checkered dance floor. On the side, the flavour got a joke, "Tangerine & lime & peace & hate.", and the legal copy runs in vertical columns. On the LED, the label repeats and slides endlessly, like the can turning.',
+      results: ['{{✎ A result or the context: where the can and the LED appeared}}'],
       testimonial: ''
     }
+  },
+  {
+    // ✎ Espaço reservado: troque por um projeto de verdade (ou pela segunda The Buena)
+    slug: 'em-breve', placeholder: true, featured: false, year: '', category: '',
+    image: '', gallery: [], link: '', palette: [],
+    pt: { name: 'Em breve', tagline: 'Projeto novo chegando' },
+    en: { name: 'Coming soon', tagline: 'New project on the way' }
   }
 ];
 
@@ -162,18 +178,16 @@ window.STRINGS = {
     cursor: {
       view: 'ver projeto', open: 'abrir ↗', copy: 'copiar', drag: 'arrastar', play: 'brincar', enter: 'abrir',
       back: 'voltar', top: 'sobe!', send: 'enviar', tear: 'rasgar', next: 'próximo', paint: 'pintar', poke: 'cutucar',
-      point: 'mover ponto', handle: 'curvar', undo: 'duplo clique desfaz'
+      flip: 'virar'
     },
 
     hero: {
       l1: 'Designer de produto',
-      l2: '&amp; artista <em>visual</em>',
-      role: 'Hoje no time de Produto da AUVP.',
-      layer: 'Vetor'
+      l2: '&amp; artista <em>visual</em>'
     },
 
     intro: {
-      text: 'Oi, eu sou a Éria [[bola]] designer multidisciplinar e artista visual. Hoje trabalho no time de Produto da AUVP, entre interfaces, landing pages e sistemas visuais [[quadrado]], e fora do expediente continuo desenhando por conta própria. Gosto de produto digital com <em>textura</em> e de arte com um pouco de <em>sistema</em> [[rabisco]]'
+      text: 'Oi, eu sou a Éria [[bola]] designer multidisciplinar e artista visual. Passo os dias entre interfaces, landing pages e sistemas visuais [[quadrado]], e fora do expediente continuo desenhando por conta própria. Gosto de produto digital com <em>textura</em> e de arte com um pouco de <em>sistema</em> [[rabisco]]'
     },
 
     home: {
@@ -186,7 +200,8 @@ window.STRINGS = {
       title: 'Trabalhos',
       desc: 'Landing pages, produto digital e sistemas visuais. {{✎ Tem projetos sob NDA? Diga que podem ser apresentados mediante pedido.}}',
       comp: 'Composição', index: 'Índice', open: 'ver projeto',
-      cats: { product: 'Produto digital', brand: 'Sistema visual', web: 'Landing page' }
+      cats: { product: 'Produto digital', brand: 'Sistema visual', web: 'Landing page', pack: 'Rótulo & motion' },
+      soon: 'em breve'
     },
 
     case: {
@@ -228,13 +243,18 @@ window.STRINGS = {
         title: 'Pincel generativo',
         desc: 'Um pincel de cerdas que tremem sozinhas. Arraste para pintar; cada traço sai um pouco diferente.',
         clear: 'Limpar tela', save: 'Salvar imagem ↓', color: 'Cor'
+      },
+      card: {
+        title: 'Carta',
+        desc: 'Uma dama de copas que inclina e brilha com o cursor. Clique para virar.',
+        flip: 'Virar ↻'
       }
     },
 
     about: {
       kicker: 'Sobre',
       lead: 'Sou a Éria, designer multidisciplinar e artista visual.',
-      p1: 'Hoje sou designer pleno no time de Produto da AUVP, onde desenho de landing pages de evento, como as do Private Day, a peças da rotina, como a capa da live de segunda. Fora do expediente, sigo criando {{✎ conte o que você faz: pintura, colagem, ilustração…}}. Uma coisa sempre acaba alimentando a outra.',
+      p1: 'Desenho de landing pages de evento, como as do Private Day, a rótulos e peças em movimento, como o da The Buena. Fora do expediente, sigo criando {{✎ conte o que você faz: pintura, colagem, ilustração…}}. Uma coisa sempre acaba alimentando a outra.',
       p2: 'Também sou cinéfila: vejo filme demais e anoto tudo no Letterboxd. O ingresso aqui embaixo mostra o último que eu vi.',
       photoHint: '{{✎ Coloque sua foto em SITE.aboutPhoto}}',
       lbKicker: 'Último filme que eu vi',
@@ -285,18 +305,16 @@ window.STRINGS = {
     cursor: {
       view: 'view project', open: 'open ↗', copy: 'copy', drag: 'drag', play: 'play', enter: 'open',
       back: 'back', top: 'up!', send: 'send', tear: 'tear', next: 'next', paint: 'paint', poke: 'poke',
-      point: 'move point', handle: 'bend', undo: 'double-click to undo'
+      flip: 'flip'
     },
 
     hero: {
       l1: 'Product designer',
-      l2: '&amp; visual <em>artist</em>',
-      role: 'Currently on the Product team at AUVP.',
-      layer: 'Vector'
+      l2: '&amp; visual <em>artist</em>'
     },
 
     intro: {
-      text: 'Hi, I\'m Éria [[bola]] a multidisciplinary designer and visual artist. I work on the Product team at AUVP, across interfaces, landing pages and visual systems [[quadrado]], and off the clock I keep making things of my own. I like digital products with <em>texture</em> and art with a little bit of <em>system</em> [[rabisco]]'
+      text: 'Hi, I\'m Éria [[bola]] a multidisciplinary designer and visual artist. My days go between interfaces, landing pages and visual systems [[quadrado]], and off the clock I keep making things of my own. I like digital products with <em>texture</em> and art with a little bit of <em>system</em> [[rabisco]]'
     },
 
     home: {
@@ -309,7 +327,8 @@ window.STRINGS = {
       title: 'Work',
       desc: 'Landing pages, digital product and visual systems. {{✎ Projects under NDA? Say they can be shown on request.}}',
       comp: 'Composition', index: 'Index', open: 'view project',
-      cats: { product: 'Digital product', brand: 'Visual system', web: 'Landing page' }
+      cats: { product: 'Digital product', brand: 'Visual system', web: 'Landing page', pack: 'Label & motion' },
+      soon: 'coming soon'
     },
 
     case: {
@@ -351,13 +370,18 @@ window.STRINGS = {
         title: 'Generative brush',
         desc: 'A brush whose bristles tremble on their own. Drag to paint; every stroke comes out a little different.',
         clear: 'Clear canvas', save: 'Save image ↓', color: 'Colour'
+      },
+      card: {
+        title: 'Playing card',
+        desc: 'A queen of hearts that tilts and shines with the cursor. Click to flip it.',
+        flip: 'Flip ↻'
       }
     },
 
     about: {
       kicker: 'About',
       lead: 'I\'m Éria, a multidisciplinary designer and visual artist.',
-      p1: 'I\'m a mid-level designer on the Product team at AUVP, working on everything from event landing pages, like Private Day, to everyday pieces, like the cover for the Monday live. Off the clock I keep making things {{✎ tell what you make: painting, collage, illustration…}}. One always ends up feeding the other.',
+      p1: 'I design everything from event landing pages, like Private Day, to labels and motion pieces, like The Buena. Off the clock I keep making things {{✎ tell what you make: painting, collage, illustration…}}. One always ends up feeding the other.',
       p2: 'I\'m also a cinephile: I watch far too many films and log them all on Letterboxd. The ticket below shows the last one I saw.',
       photoHint: '{{✎ Add your photo in SITE.aboutPhoto}}',
       lbKicker: 'Last film I watched',

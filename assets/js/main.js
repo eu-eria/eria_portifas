@@ -2,7 +2,7 @@
    MAIN.JS — comportamento do portfólio
    Os textos ficam em content.js; aqui só muda se quiser alterar funcionamento.
    0 Utilitários · 1 Idioma · 2 Rotas, cabeçalho e menu · 3 Cursor
-   5 Forma vetorial do hero · 6 Início · 7 Trabalhos
+   6 Início · 7 Trabalhos
    8 Página de projeto · 9 Experimentos · 10 Sobre + Letterboxd
    11 Contato · 12 Rodapé · 13 Inicialização
    ============================================================================= */
@@ -12,6 +12,7 @@
   const SITE = window.SITE || {};
   const STRINGS = window.STRINGS || {};
   const PROJECTS = window.PROJECTS || [];
+  const REAL = PROJECTS.filter(p => !p.placeholder);   // sem os espaços reservados
 
   /* 0. UTILITÁRIOS ---------------------------------------------------------- */
   const $ = (s, c = document) => c.querySelector(s);
@@ -107,7 +108,7 @@
     $$('[data-i18n-ph]').forEach(n => n.setAttribute('placeholder', plain(n.dataset.i18nPh)));
     $$('[data-i18n-aria]').forEach(n => n.setAttribute('aria-label', plain(n.dataset.i18nAria)));
     $$('[data-email]').forEach(n => { n.textContent = SITE.email || ''; });
-    $$('[data-count="works"]').forEach(n => { n.textContent = `(${pad(PROJECTS.length)})`; });
+    $$('[data-count="works"]').forEach(n => { n.textContent = `(${pad(REAL.length)})`; });
     $$('[data-count="feat"]').forEach(n => { n.textContent = `(${pad(PROJECTS.filter(p => p.featured).length)})`; });
     $$('[data-count="exps"]').forEach(n => { n.textContent = `(${pad(EXPS.length)})`; });
   }
@@ -201,7 +202,7 @@
       if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
     document.body.classList.toggle('ft-compact', ['experimentos', 'exp', 'sobre'].includes(p.key));
-    requestAnimationFrame(() => { afterRender(); if (p.key === 'inicio') Pen.size(); wake(); });
+    requestAnimationFrame(() => { afterRender(); wake(); });
   }
 
   function go(hash, opts = {}) {
@@ -234,35 +235,9 @@
   });
   window.addEventListener('hashchange', () => go(location.hash || '#/inicio', { push: false }));
 
-  // Cabeçalho some ao rolar para baixo e volta ao rolar para cima
-  const hd = $('#hd');
-  let lastY = 0;
-  function showHeader() { hd.classList.remove('is-hidden'); lastY = window.scrollY; }
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    if (document.body.classList.contains('menu-open')) return;
-    if (y > 160 && y > lastY + 6) hd.classList.add('is-hidden');
-    else if (y < lastY - 6 || y < 160) hd.classList.remove('is-hidden');
-    lastY = y;
-  }, { passive: true });
-
-  // Menu do celular
-  const menu = $('#menu'), menuBtn = $('#menu-btn');
-  function closeMenu() {
-    if (menu.hidden) return;
-    menu.hidden = true;
-    document.body.classList.remove('menu-open');
-    menuBtn.setAttribute('aria-expanded', 'false');
-    menuBtn.innerHTML = tr('nav.menu');
-  }
-  menuBtn.addEventListener('click', () => {
-    if (!menu.hidden) { closeMenu(); return; }
-    menu.hidden = false;
-    document.body.classList.add('menu-open');
-    menuBtn.setAttribute('aria-expanded', 'true');
-    menuBtn.innerHTML = tr('nav.close');
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+  // (O antigo cabeçalho virou a navegação fixa no canto inferior direito.)
+  function showHeader() {}
+  function closeMenu() {}
 
   /* 3. CURSOR — seta de ferramenta de design (CSS) + etiqueta com a ação ---
      A seta em si é desenhada no style.css (seção 2). Aqui só a etiqueta que
@@ -302,241 +277,6 @@
     document.addEventListener('mouseout', e => { if (!e.relatedTarget) tag.classList.add('is-off'); });
     document.addEventListener('mouseover', () => tag.classList.remove('is-off'));
     return api;
-  })();
-
-  /* 5. HERO — forma vetorial editável, como a ferramenta Caneta -------------
-     Pontos (quadrados) e alças (bolinhas) dá para arrastar. A forma respira
-     devagar sozinha. Duplo clique volta ao desenho original.                */
-  const Pen = (() => {
-    const hero = $('#hero'), cv = $('#pen'), ctx = cv.getContext('2d');
-    const ACC = '#9fd0f5', INK = '#efece6', BG = '#121212';
-    const N = 5;
-    let W = 0, H = 0, D = 1, R = 150, cx = 0, cy = 0, lastW = 0;
-    let pts = [], base = [], cur = [], path = null;
-    let drag = null, hover = null, edited = false, resetting = false, calm = 1, calmTo = 1, lastLabel;
-    const touchy = !finePointer;
-
-    function build() {
-      const k = (4 / 3) * Math.tan(Math.PI / (2 * N));
-      pts = [];
-      for (let i = 0; i < N; i++) {
-        const a = -Math.PI / 2 + (i / N) * Math.PI * 2 + (i % 2 ? 0.14 : -0.06);
-        const rr = R * (i % 2 ? 0.84 : 1.08);
-        const L = rr * k * (i === 3 ? 1.45 : 1.05);
-        pts.push({
-          hx: cx + Math.cos(a) * rr, hy: cy + Math.sin(a) * rr,
-          ox: -Math.sin(a) * L, oy: Math.cos(a) * L,
-          ph: i * 1.7, sp: 0.45 + (i % 3) * 0.16
-        });
-      }
-      base = pts.map(p => Object.assign({}, p));
-      edited = false;
-    }
-    function size() {
-      if (!hero.offsetParent) return;
-      const f = fitCanvas(cv, hero, 2);
-      W = f.w; H = f.h; D = f.d;
-      if (!pts.length || Math.abs(W - lastW) > 40) {
-        R = clamp(Math.min(W, H) * 0.2, 70, 210);
-        cx = W < 760 ? W * 0.6 : W * 0.71;
-        cy = W < 760 ? H * 0.3 : H * 0.4;
-        build();
-        lastW = W;
-      }
-      draw(performance.now() / 1000);
-      wake();
-    }
-
-    // Posições do quadro atual (base + respiração)
-    function live(t) {
-      return pts.map((p, i) => {
-        const m = (reduceMotion || (drag && drag.i === i)) ? 0 : calm;
-        const x = p.hx + Math.sin(t * p.sp + p.ph) * R * 0.07 * m;
-        const y = p.hy + Math.cos(t * p.sp * 0.8 + p.ph) * R * 0.07 * m;
-        const r = Math.sin(t * p.sp * 0.6 + p.ph) * 0.2 * m, c = Math.cos(r), s = Math.sin(r);
-        const ox = p.ox * c - p.oy * s, oy = p.ox * s + p.oy * c;
-        return { x, y, ox: x + ox, oy: y + oy, ix: x - ox, iy: y - oy };
-      });
-    }
-    const bez = (a, b, c, d, t) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
-    function roundRect(x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-    }
-
-    function draw(t) {
-      if (!W) return;
-      cur = live(t);
-      ctx.setTransform(D, 0, 0, D, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-
-      // Caminho
-      path = new Path2D();
-      path.moveTo(cur[0].x, cur[0].y);
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (let i = 0; i < N; i++) {
-        const a = cur[i], b = cur[(i + 1) % N];
-        path.bezierCurveTo(a.ox, a.oy, b.ix, b.iy, b.x, b.y);
-        for (let k = 0; k <= 16; k++) {
-          const u = k / 16, X = bez(a.x, a.ox, b.ix, b.x, u), Y = bez(a.y, a.oy, b.iy, b.y, u);
-          if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
-        }
-      }
-      path.closePath();
-      ctx.fillStyle = 'rgba(159, 208, 245, 0.09)';
-      ctx.fill(path);
-      ctx.lineWidth = 1.5; ctx.strokeStyle = ACC; ctx.stroke(path);
-
-      // Caixa de seleção, nome da camada e medidas
-      const bx = Math.round(x0) + 0.5, by = Math.round(y0) + 0.5, bw = Math.round(x1 - x0), bh = Math.round(y1 - y0);
-      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(159, 208, 245, 0.5)';
-      ctx.strokeRect(bx, by, bw, bh);
-      [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].forEach(([X, Y]) => {
-        ctx.fillStyle = BG; ctx.fillRect(X - 3, Y - 3, 6, 6);
-        ctx.strokeStyle = ACC; ctx.strokeRect(X - 3, Y - 3, 6, 6);
-      });
-      ctx.font = '500 11px "Geist Mono", ui-monospace, monospace';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(159, 208, 245, 0.8)'; ctx.textAlign = 'left';
-      ctx.fillText(plain('hero.layer'), bx, by - 12);
-      const label = `${bw} × ${bh}`, tw = ctx.measureText(label).width;
-      roundRect(bx + bw / 2 - tw / 2 - 6, by + bh + 8, tw + 12, 18, 3);
-      ctx.fillStyle = ACC; ctx.fill();
-      ctx.fillStyle = '#0c1a24'; ctx.textAlign = 'center';
-      ctx.fillText(label, bx + bw / 2, by + bh + 17.5);
-
-      // Alças
-      const active = i => (hover && hover.i === i) || (drag && drag.i === i);
-      cur.forEach((p, i) => {
-        ctx.globalAlpha = active(i) ? 1 : 0.4;
-        ctx.lineWidth = 1; ctx.strokeStyle = ACC;
-        ctx.beginPath(); ctx.moveTo(p.ix, p.iy); ctx.lineTo(p.x, p.y); ctx.lineTo(p.ox, p.oy); ctx.stroke();
-        [[p.ix, p.iy, 'in'], [p.ox, p.oy, 'out']].forEach(([X, Y, k]) => {
-          const on = (hover && hover.i === i && hover.kind === k) || (drag && drag.i === i && drag.kind === k);
-          ctx.beginPath(); ctx.arc(X, Y, on ? 4.5 : 3.5, 0, Math.PI * 2);
-          ctx.fillStyle = on ? ACC : BG; ctx.fill(); ctx.stroke();
-        });
-      });
-      ctx.globalAlpha = 1;
-
-      // Pontos
-      cur.forEach((p, i) => {
-        const on = active(i) && (hover ? hover.kind === 'p' : drag && drag.kind === 'p');
-        const sz = on ? 10 : 8;
-        ctx.fillStyle = on ? ACC : INK;
-        ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = ACC;
-        ctx.strokeRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
-      });
-    }
-
-    // Interação
-    const local = e => { const b = hero.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-    function pick(x, y) {
-      const r = touchy ? 24 : 12;
-      let best = null, bd = r;
-      cur.forEach((p, i) => {
-        [['p', p.x, p.y, -4], ['out', p.ox, p.oy, 0], ['in', p.ix, p.iy, 0]].forEach(([kind, X, Y, bias]) => {
-          const d = Math.hypot(x - X, y - Y) + bias;
-          if (d < bd) { bd = d; best = { i, kind, X, Y }; }
-        });
-      });
-      return best;
-    }
-    function inside(x, y) {
-      if (!path) return false;
-      ctx.setTransform(D, 0, 0, D, 0, 0);
-      return ctx.isPointInPath(path, x * D, y * D);
-    }
-    function labelFor(x, y) {
-      if (drag) return plain(drag.kind === 'p' ? 'cursor.point' : 'cursor.handle');
-      if (hover) return plain(hover.kind === 'p' ? 'cursor.point' : 'cursor.handle');
-      if (edited && inside(x, y)) return plain('cursor.undo');
-      return null;
-    }
-    function setLabel(l) { if (l !== lastLabel) { lastLabel = l; Cursor.set(l); } }
-
-    hero.addEventListener('pointermove', e => {
-      const [x, y] = local(e);
-      calmTo = 0.25;
-      if (drag) {
-        const p = pts[drag.i], nx = x - drag.gx, ny = y - drag.gy;
-        if (drag.kind === 'p') { p.hx = clamp(nx, 8, W - 8); p.hy = clamp(ny, 8, H - 8); }
-        else {
-          const sg = drag.kind === 'out' ? 1 : -1;
-          p.ox = sg * (nx - p.hx); p.oy = sg * (ny - p.hy);
-        }
-        edited = true; resetting = false;
-      } else {
-        const h = pick(x, y);
-        hover = h ? { i: h.i, kind: h.kind } : null;
-        hero.classList.toggle('is-grab', !!h);
-      }
-      setLabel(labelFor(x, y));
-      if (reduceMotion) draw(0);
-      wake();
-    });
-    hero.addEventListener('pointerleave', () => { if (drag) return; hover = null; calmTo = 1; hero.classList.remove('is-grab'); setLabel(null); wake(); });
-    hero.addEventListener('pointerdown', e => {
-      const [x, y] = local(e);
-      const h = pick(x, y);
-      if (!h) return;
-      drag = { i: h.i, kind: h.kind, gx: x - h.X, gy: y - h.Y };
-      hover = null;
-      hero.classList.add('is-dragging');
-      try { hero.setPointerCapture(e.pointerId); } catch (err) {}
-      e.preventDefault();
-      setLabel(labelFor(x, y));
-      wake();
-    });
-    const release = e => {
-      if (!drag) return;
-      drag = null;
-      hero.classList.remove('is-dragging');
-      const [x, y] = local(e);
-      if (e.pointerType !== 'mouse') { hover = null; calmTo = 1; setLabel(null); }
-      else { const h = pick(x, y); hover = h ? { i: h.i, kind: h.kind } : null; setLabel(labelFor(x, y)); }
-      if (reduceMotion) draw(0);
-      wake();
-    };
-    hero.addEventListener('pointerup', release);
-    hero.addEventListener('pointercancel', release);
-    hero.addEventListener('dblclick', e => {
-      if (!edited) return;
-      const [x, y] = local(e);
-      if (!inside(x, y) && !pick(x, y)) return;
-      resetting = true; edited = false;
-      setLabel(null);
-      if (reduceMotion) { pts = base.map(p => Object.assign({}, p)); resetting = false; draw(0); }
-      wake();
-    });
-    // No celular: impede a rolagem só quando o dedo começa num ponto ou alça
-    hero.addEventListener('touchstart', e => {
-      const t = e.touches[0]; if (!t) return;
-      const [x, y] = local(t);
-      if (pick(x, y)) e.preventDefault();
-    }, { passive: false });
-
-    watch(hero);
-    tasks.add(t => {
-      if (!current || current.key !== 'inicio' || !W) return false;
-      if (reduceMotion) return false;
-      if (!visible(hero) && !drag) return false;
-      calm += (calmTo - calm) * 0.05;
-      if (resetting) {
-        let done = true;
-        pts.forEach((p, i) => {
-          const b = base[i];
-          ['hx', 'hy', 'ox', 'oy'].forEach(k => { p[k] += (b[k] - p[k]) * 0.14; if (Math.abs(b[k] - p[k]) > 0.3) done = false; });
-        });
-        if (done) { pts = base.map(p => Object.assign({}, p)); resetting = false; }
-      }
-      draw(t);
-      return true;
-    });
-    window.addEventListener('resize', () => { clearTimeout(size._t); size._t = setTimeout(size, 120); });
-    return { size, draw };
   })();
 
   /* 6. INÍCIO --------------------------------------------------------------- */
@@ -596,30 +336,14 @@
   /* Capas provisórias (usadas enquanto o projeto não tem "image") ----------- */
   const SVG = (inner, bg) => `<svg viewBox="0 0 640 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="640" height="440" fill="${bg}"/>${inner}</svg>`;
   const D_ = 'font-family="Bricolage, sans-serif"', M_ = 'font-family="Geist Mono, monospace"';
-  const A_ = 'font-family="Bricolage, sans-serif"';
-  const COVERS = {
-    // Esquema do template da thumb: marca na vertical, título em 2 linhas de largura igual, linha e tarja amarelas
-    'thumb-live-segunda': SVG(`<defs><linearGradient id="tb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient></defs>
-      <rect x="40" y="60" width="560" height="315" fill="url(#tb)"/>
-      <circle cx="500" cy="150" r="120" fill="#EFBE4F" opacity=".08"/>
-      <text transform="translate(108 300) rotate(-90)" fill="#fff" ${A_} font-weight="800" font-size="44" letter-spacing="2">AUVP</text>
-      <text x="138" y="196" fill="#fff" ${A_} font-weight="700" font-size="34" textLength="300" lengthAdjust="spacingAndGlyphs">TÍTULO DA LIVE</text>
-      <text x="138" y="238" fill="#fff" ${A_} font-weight="700" font-size="34" textLength="300" lengthAdjust="spacingAndGlyphs">EM DUAS LINHAS</text>
-      <rect x="138" y="252" width="300" height="3" fill="#EFBE4F"/>
-      <rect x="138" y="266" width="188" height="20" fill="#EFBE4F"/>
-      <text x="146" y="280" fill="#0d0d0d" ${M_} font-size="10" font-weight="600">ATUALIZAÇÃO DE MERCADO</text>
-      <text x="138" y="306" fill="#fff" opacity=".7" ${M_} font-size="10">SEGUNDA-FEIRA // 19 HORAS</text>
-      <g stroke="#9fd0f5" stroke-width="1" fill="none" opacity=".9"><path d="M138 152 v-10 M438 152 v-10 M138 147 H438"/><path d="M60 125 h72 M60 125 v8 M60 305 h72 M60 305 v-8" stroke-dasharray="3 3"/></g>
-      <rect x="258" y="138" width="60" height="16" rx="3" fill="#9fd0f5"/><text x="288" y="150" text-anchor="middle" fill="#0c1a24" ${M_} font-size="9">300 = 300</text>
-      <text x="40" y="44" fill="#8d8a83" ${M_} font-size="11">1920 × 1080 · ANEK LATIN</text>
-      <text x="600" y="404" text-anchor="end" fill="#8d8a83" ${M_} font-size="11">FUNDO TROCA TODA SEMANA</text>`, '#161616')
-  };
+  const COVERS = {};
   function defaultCover(p) {
     const [a = '#1a1a1a', b = '#9fd0f5', c = '#f2efe9'] = p.palette || [];
     return SVG(`<circle cx="470" cy="200" r="140" fill="${b}"/><rect x="60" y="270" width="260" height="96" rx="14" fill="${c}"/><text x="60" y="96" fill="${c}" ${D_} font-weight="800" font-size="38">${esc(strip(loc(p).name))}</text>`, a);
   }
-  function coverInner(p, src) {
+  function coverInner(p, src, motion) {
     const L = loc(p);
+    if (!src && motion && p.video && !reduceMotion) return `<video src="${esc(asset(p.video))}"${p.image ? ` poster="${esc(asset(p.image))}"` : ''} autoplay muted loop playsinline preload="metadata" aria-label="${esc(strip(L.name))}"></video>`;
     if (src) return `<img src="${esc(asset(src))}" alt="${esc(strip(L.name))}" loading="lazy" decoding="async">`;
     if (p.image) return `<img src="${esc(asset(p.image))}" alt="${esc(strip(L.name))} — ${esc(strip(L.tagline))}" loading="lazy" decoding="async">`;
     return COVERS[p.slug] || defaultCover(p);
@@ -628,7 +352,7 @@
   function artBox(p, cls, speed, kind) {
     const gal = (p.gallery || []).filter(Boolean);
     const isDetail = kind === 'b' && !gal[0];
-    const inner = kind === 'b' ? coverInner(p, gal[0]) : coverInner(p);
+    const inner = kind === 'b' ? coverInner(p, gal[0]) : coverInner(p, null, true);
     const seed = p.slug.length;
     const style = isDetail ? ` style="--ox:${20 + (seed * 13) % 60}%;--oy:${25 + (seed * 7) % 50}%"` : '';
     return `<div class="art ${isDetail ? 'art--detail ' : ''}${cls || ''}" data-speed="${speed}"${style}><div class="art__p"><div class="art__z">${inner}</div></div></div>`;
@@ -652,7 +376,19 @@
   }, { passive: true });
 
   /* 7. TRABALHOS ------------------------------------------------------------ */
+  function soonHTML(rawP, i, total) {
+    const p = loc(rawP);
+    return `
+      <div class="proj proj--soon proj--${i % 3}" data-reveal>
+        <div class="soon proj__a"><span class="mono">${tr('work.soon')}</span></div>
+        <div class="proj__text">
+          <h3 class="proj__title">${p.name}</h3>
+          <div class="proj__meta mono"><span>${pad(i + 1)} / ${pad(total)}</span><b>${fmt(p.tagline)}</b></div>
+        </div>
+      </div>`;
+  }
   function projHTML(rawP, i, total) {
+    if (rawP.placeholder) return soonHTML(rawP, i, total);
     const p = loc(rawP);
     return `
       <a class="proj proj--${i % 3}" href="#/trabalhos/${p.slug}" data-cursor="@cursor.view" data-reveal>
@@ -664,9 +400,22 @@
         </div>
       </a>`;
   }
+  // Início: grade em duas colunas desencontradas, legenda embaixo de cada imagem
   function renderFeatured() {
-    const feats = PROJECTS.filter(p => p.featured);
-    $('#featured').innerHTML = feats.map((p, i) => projHTML(p, i, feats.length)).join('');
+    const feats = REAL.filter(p => p.featured);
+    $('#featured').innerHTML = feats.map((rawP, i) => {
+      const p = loc(rawP);
+      return `
+      <a class="feat__item feat__item--${i % 4}" href="#/trabalhos/${p.slug}" data-cursor="@cursor.view" data-reveal>
+        ${artBox(rawP, 'feat__img', 0.04, 'a')}
+        <div class="feat__cap">
+          <span class="mono muted">${pad(i + 1)}</span>
+          <h3 class="feat__name">${p.name}</h3>
+          <span class="feat__tag">${p.tagline}</span>
+          <span class="mono muted feat__meta">${tr('work.cats.' + p.category)} · ${p.year}</span>
+        </div>
+      </a>`;
+    }).join('');
   }
 
   const worksEl = $('#works'), peek = $('#peek'), peekArt = $('#peek-art');
@@ -681,6 +430,12 @@
       worksEl.className = 'idx';
       worksEl.innerHTML = PROJECTS.map((rawP, i) => {
         const p = loc(rawP);
+        if (rawP.placeholder) return `
+        <div class="idx-row idx-row--soon">
+          <span class="idx-row__n mono">${pad(i + 1)}</span>
+          <span class="idx-row__t">${p.name}</span>
+          <span class="idx-row__m mono">${tr('work.soon')}</span>
+        </div>`;
         return `
         <a class="idx-row" href="#/trabalhos/${p.slug}" data-peek="${i}" data-cursor="@cursor.view">
           <span class="idx-row__n mono">${pad(i + 1)}</span>
@@ -735,9 +490,9 @@
   /* 8. PÁGINA DE PROJETO ---------------------------------------------------- */
   const caseEl = $('#case');
   function renderCase(slug) {
-    const idx = PROJECTS.findIndex(p => p.slug === slug);
+    const idx = REAL.findIndex(p => p.slug === slug);
     if (idx === -1) return false;
-    const rawP = PROJECTS[idx], p = loc(rawP), next = loc(PROJECTS[(idx + 1) % PROJECTS.length]);
+    const rawP = REAL[idx], p = loc(rawP), next = loc(REAL[(idx + 1) % REAL.length]);
     const gallery = (rawP.gallery || []).filter(Boolean);
     const quote = fmt(p.testimonial || '');
     const sec = (label, body) => `<section class="case-sec" data-reveal><h2>${label}</h2><div>${body}</div></section>`;
@@ -745,7 +500,7 @@
     caseEl.innerHTML = `
       <div class="case-top mono">
         <a href="#/trabalhos" data-cursor="@cursor.back">${tr('case.back')}</a>
-        <span>${tr('case.counter', { n: pad(idx + 1), total: pad(PROJECTS.length) })}</span>
+        <span>${tr('case.counter', { n: pad(idx + 1), total: pad(REAL.length) })}</span>
       </div>
       <h1 class="case-title">${p.name}</h1>
       <p class="case-tagline">${p.tagline}</p>
@@ -1055,12 +810,58 @@
     };
   }
 
+  // EXP 06 — Carta (dama de copas que inclina, brilha e vira)
+  const CARD_IMG = 'assets/img/experimentos/carta.jpg';
+  const CARD_BACK = `<svg viewBox="0 0 674 1037" preserveAspectRatio="none" aria-hidden="true">
+    <defs><pattern id="cb-p" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="46" height="46" fill="#f3ebdd"/><path d="M0 0H46M0 0V46" stroke="#b3262c" stroke-width="3"/>
+      <circle cx="23" cy="23" r="4.5" fill="#b3262c"/></pattern></defs>
+    <rect width="674" height="1037" fill="#f3ebdd"/>
+    <rect x="40" y="40" width="594" height="957" rx="22" fill="url(#cb-p)" stroke="#b3262c" stroke-width="6"/>
+    <rect x="58" y="58" width="558" height="921" rx="16" fill="none" stroke="#b3262c" stroke-width="2"/>
+    <ellipse cx="337" cy="518" rx="150" ry="210" fill="#f3ebdd" stroke="#b3262c" stroke-width="6"/>
+    <path d="M337 610 C 250 540 230 470 280 445 C 310 430 330 450 337 470 C 344 450 364 430 394 445 C 444 470 424 540 337 610 Z" fill="#b3262c"/>
+  </svg>`;
+  function makeCard(stage, o) {
+    const wrap = el('div', 'xp-card'), card = el('div', 'xp-card__card');
+    card.innerHTML = `<div class="xp-card__face xp-card__front"><img src="${esc(asset(CARD_IMG))}" alt="${o.mini ? '' : esc(plain('lab.card.title'))}" draggable="false" decoding="async"><span class="xp-card__holo"></span><span class="xp-card__glare"></span></div>
+      <div class="xp-card__face xp-card__back">${CARD_BACK}<span class="xp-card__glare"></span></div>`;
+    wrap.appendChild(card); stage.appendChild(wrap);
+    let tx = 0.5, ty = 0.5, hover = false, flipped = false, flipT = 0, nextFlip = 3;
+    const flip = () => { flipped = !flipped; };
+    if (o.controls) {
+      stage.dataset.cursor = '@cursor.flip';
+      stage.addEventListener('pointermove', e => { const b = card.getBoundingClientRect(); tx = (e.clientX - b.left) / b.width; ty = (e.clientY - b.top) / b.height; hover = true; });
+      stage.addEventListener('pointerleave', () => { hover = false; });
+      stage.addEventListener('click', flip);
+      const b = tbtn(plain('lab.card.flip')); b.addEventListener('click', e => { e.stopPropagation(); flip(); });
+      o.controls.append(b);
+    }
+    const glares = $$('.xp-card__glare', card), holo = $('.xp-card__holo', card);
+    return {
+      tick(t) {
+        if (o.mini && t > nextFlip) { flip(); nextFlip = t + 3.2; }
+        let x = tx, y = ty;
+        if (o.mini || !hover) { x = 0.5 + Math.sin(t * 0.8) * 0.4; y = 0.5 + Math.cos(t * 0.6) * 0.3; }
+        x = clamp(x, 0, 1); y = clamp(y, 0, 1);
+        flipT += ((flipped ? 180 : 0) - flipT) * 0.12;
+        card.style.transform = `rotateX(${((0.5 - y) * 24).toFixed(1)}deg) rotateY(${(flipT + (x - 0.5) * 30).toFixed(1)}deg)`;
+        const g = `radial-gradient(circle at ${(x * 100).toFixed(0)}% ${(y * 100).toFixed(0)}%, rgba(255,255,255,.6), transparent 58%)`;
+        glares.forEach(n => { n.style.background = g; });
+        holo.style.backgroundPosition = `${(x * 100).toFixed(0)}% ${(y * 100).toFixed(0)}%`;
+        return true;
+      },
+      resize() {}, destroy() { wrap.remove(); }
+    };
+  }
+
   const EXPS = [
-    { slug: 'tipografia-elastica', key: 'kin', ar: '16 / 10', make: makeKin, pos: { x: 1, y: 1, w: 46, r: -2.5, z: 18 } },
-    { slug: 'malha-harmonica', key: 'harm', ar: '4 / 3', make: makeHarm, pos: { x: 58, y: 6, w: 36, r: 2.5, z: 32 } },
-    { slug: 'fisica-elastica', key: 'spring', ar: '1 / 1', make: makeSpring, pos: { x: 7, y: 49, w: 25, r: 3, z: 26 } },
-    { slug: 'poster-3d', key: 'poster', ar: '3 / 4', make: makePoster, pos: { x: 41, y: 45, w: 22, r: -4, z: 40 } },
-    { slug: 'pincel-generativo', key: 'brush', ar: '4 / 3', make: makeBrush, pos: { x: 69, y: 56, w: 29, r: 2, z: 22 } }
+    { slug: 'tipografia-elastica', key: 'kin', ar: '16 / 10', make: makeKin, pos: { x: 1, y: 1, w: 44, r: -2.5, z: 18 } },
+    { slug: 'malha-harmonica', key: 'harm', ar: '4 / 3', make: makeHarm, pos: { x: 57, y: 4, w: 36, r: 2.5, z: 32 } },
+    { slug: 'fisica-elastica', key: 'spring', ar: '1 / 1', make: makeSpring, pos: { x: 6, y: 37, w: 24, r: 3, z: 26 } },
+    { slug: 'poster-3d', key: 'poster', ar: '3 / 4', make: makePoster, pos: { x: 39, y: 33, w: 20, r: -4, z: 40 } },
+    { slug: 'pincel-generativo', key: 'brush', ar: '4 / 3', make: makeBrush, pos: { x: 66, y: 41, w: 29, r: 2, z: 22 } },
+    { slug: 'carta', key: 'card', ar: '3 / 4', make: makeCard, pos: { x: 24, y: 66, w: 21, r: -3, z: 34 } }
   ];
 
   // Visão geral: todas as prévias rodando ao mesmo tempo, espalhadas
@@ -1375,6 +1176,6 @@
   setLang(state.lang);
   go(location.hash || '#/inicio', { instant: true, push: false });
   loadLetterboxd();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { Pen.size(); afterRender(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { afterRender(); });
   window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(updateParallax, 150); });
 })();

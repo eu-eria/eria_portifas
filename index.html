@@ -39,7 +39,7 @@
        ========================================================================= -->
   <script>
   (function () {
-    var VERSAO = '2026-12-09a';
+    var VERSAO = '2026-12-09b';
     var LUGARES = [
       { base: 'assets/', js: 'assets/js/', css: 'assets/css/', fonts: 'assets/fonts/' },
       { base: '',        js: 'js/',        css: 'css/',        fonts: 'fonts/' },
@@ -68,9 +68,7 @@
         face('Bricolage', 'bricolage-latin-ext.woff2', 'font-weight:200 800;font-stretch:75% 100%;', LX) +
         face('Geist', 'geist-latin.woff2', 'font-weight:100 900;', L) +
         face('Geist', 'geist-latin-ext.woff2', 'font-weight:100 900;', LX) +
-        face('Geist Mono', 'geist-mono-latin.woff2', 'font-weight:100 900;', '') +
-        face('Fraunces', 'fraunces-latin.woff2', 'font-weight:100 900;', L) +
-        face('Fraunces', 'fraunces-latin-ext.woff2', 'font-weight:100 900;', LX);
+        face('Geist Mono', 'geist-mono-latin.woff2', 'font-weight:100 900;', '');
       var st = document.createElement('style');
       st.textContent = css;
       document.head.appendChild(st);
@@ -124,32 +122,15 @@
   <!-- Prévia flutuante (modo índice dos trabalhos) -->
   <div id="peek" aria-hidden="true"><div id="peek-art" class="art"></div></div>
 
-  <!-- ===================== CABEÇALHO ===================== -->
-  <header class="hd" id="hd">
-    <a href="#/inicio" class="hd__name" data-cursor="@nav.inicio">Éria Alencar</a>
-    <nav class="hd__nav" data-i18n-aria="nav.label">
-      <a href="#/trabalhos" data-nav="trabalhos"><span data-i18n="nav.trabalhos"></span></a>
-      <a href="#/experimentos" data-nav="experimentos"><span data-i18n="nav.experimentos"></span></a>
-      <a href="#/sobre" data-nav="sobre"><span data-i18n="nav.sobre"></span></a>
-      <a href="#/contato" data-nav="contato"><span data-i18n="nav.contato"></span></a>
-    </nav>
-    <div class="hd__lang" role="group" data-i18n-aria="nav.lang">
-      <button type="button" data-lang="pt">PT</button><span aria-hidden="true">/</span><button type="button" data-lang="en">EN</button>
-    </div>
-    <button type="button" class="hd__menu" id="menu-btn" aria-expanded="false" aria-controls="menu" data-i18n="nav.menu"></button>
-  </header>
-
-  <!-- Menu do celular -->
-  <div id="menu" class="menu" hidden>
-    <nav class="menu__nav">
-      <a href="#/inicio" data-nav="inicio"><sup>00</sup><span data-i18n="nav.inicio"></span></a>
-      <a href="#/trabalhos" data-nav="trabalhos"><sup>01</sup><span data-i18n="nav.trabalhos"></span></a>
-      <a href="#/experimentos" data-nav="experimentos"><sup>02</sup><span data-i18n="nav.experimentos"></span></a>
-      <a href="#/sobre" data-nav="sobre"><sup>03</sup><span data-i18n="nav.sobre"></span></a>
-      <a href="#/contato" data-nav="contato"><sup>04</sup><span data-i18n="nav.contato"></span></a>
-    </nav>
-    <div class="menu__lang mono"><button type="button" data-lang="pt">PT</button> / <button type="button" data-lang="en">EN</button></div>
-  </div>
+  <!-- ===================== NOME + NAVEGAÇÃO =====================
+       O nome fica no alto à esquerda (rola junto com a página).
+       Os três tópicos ficam fixos no canto inferior direito. -->
+  <a href="#/inicio" class="brand" data-cursor="@nav.inicio">Éria Alencar</a>
+  <nav class="nav" data-i18n-aria="nav.label">
+    <a href="#/trabalhos" data-nav="trabalhos"><span data-i18n="nav.trabalhos"></span></a>
+    <a href="#/experimentos" data-nav="experimentos"><span data-i18n="nav.experimentos"></span></a>
+    <a href="#/sobre" data-nav="sobre"><span data-i18n="nav.sobre"></span></a>
+  </nav>
 
   <noscript><p style="padding:120px 24px;text-align:center">Este portfólio precisa de JavaScript ativado. / This portfolio requires JavaScript.</p></noscript>
 
@@ -158,15 +139,10 @@
     <!-- ===================== INÍCIO ===================== -->
     <section id="view-inicio" class="view">
       <div class="hero" id="hero">
-        <!-- Forma vetorial editável: arraste os pontos e as alças (duplo clique desfaz) -->
-        <canvas id="pen" class="hero__pen" aria-hidden="true"></canvas>
-        <div class="hero__text">
-          <h1 class="hero__title" id="hero-title">
-            <span class="hero__line" data-i18n="hero.l1"></span>
-            <span class="hero__line" data-i18n="hero.l2"></span>
-          </h1>
-          <p class="hero__role" data-i18n="hero.role"></p>
-        </div>
+        <h1 class="hero__title" id="hero-title">
+          <span class="hero__line" data-i18n="hero.l1"></span>
+          <span class="hero__line" data-i18n="hero.l2"></span>
+        </h1>
       </div>
 
       <div class="wrap intro">
@@ -175,7 +151,7 @@
 
       <div class="wrap sel">
         <p class="kicker" data-reveal><span data-i18n="home.selKicker"></span> <span class="mono muted" data-count="feat"></span></p>
-        <div id="featured" class="comp"></div>
+        <div id="featured" class="feat"></div>
         <a href="#/trabalhos" class="big-link" data-reveal data-cursor="@cursor.enter"><span data-i18n="home.viewAll"></span> <sup class="mono" data-count="works"></sup> <span class="big-link__arrow" aria-hidden="true">→</span></a>
       </div>
 
@@ -323,6 +299,9 @@
       <div class="wrap ft__row mono">
         <div class="inline-links" data-socials></div>
         <span class="ft__rights" data-i18n="footer.rights"></span>
+        <div class="ft__lang" role="group" data-i18n-aria="nav.lang">
+          <button type="button" data-lang="pt">PT</button><span aria-hidden="true">/</span><button type="button" data-lang="en">EN</button>
+        </div>
         <!-- Volta ao topo: selo de texto girando -->
         <button type="button" class="totop" id="to-top" data-cursor="@cursor.top" data-i18n-aria="footer.top">
           <svg viewBox="0 0 100 100" aria-hidden="true">
